@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tramas del tránsito: la percepción de las personas mayores sobre la dificultad de transitar espacios urbanos en Barrio Puerto, Valparaíso.">
+  <title>Tramas del tránsito | El estudio</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
+</head>
+<body class="estudio" data-pagina="estudio" data-lamina="portada">
+  <a class="solo-lector" href="visualizacion.html">Ir directamente a la visualización</a>
+
+  <header class="barra">
+    <a href="index.html#portada">Tramas del tránsito</a>
+    <div class="barra-der"><span>Estudio de movilidad - Adultos mayores</span></div>
+  </header>
+
+  <main>
+    <!-- Lámina 1 · Portada (wireframe HTML 1, lámina 1). Trama de fondo estática. -->
+    <section class="lamina portada activa" id="portada" aria-labelledby="t-portada">
+      <div class="tejido" aria-hidden="true"></div>
+      <h1 id="t-portada">Tramas del tránsito</h1>
+      <p>La percepción de los adultos mayores sobre la dificultad de transitar espacios urbanos</p>
+      <button class="boton-claro" type="button" data-ir="pregunta">Ver estudio</button>
+    </section>
+
+    <!-- Lámina 2 · Pregunta orientadora -->
+    <section class="lamina" id="pregunta" aria-labelledby="t-pregunta">
+      <h2 id="t-pregunta">Pregunta<br>orientadora</h2>
+      <blockquote class="cita">
+        <p>¿Cómo influyen las condiciones físicas y sensoriales del entorno en el tránsito de las personas mayores?</p>
+      </blockquote>
+    </section>
+
+    <!-- Lámina 3 · Territorios -->
+    <section class="lamina" id="territorios" aria-labelledby="t-territorios">
+      <h2 id="t-territorios">Dónde se investiga<br>el tránsito</h2>
+      <div class="territorios-lista">
+        <article>
+          <div>
+            <h3>Barrio Puerto</h3>
+            <p>Valparaíso, Chile.<br>Territorio de origen del estudio.</p>
+          </div>
+        </article>
+        <article>
+          <div>
+            <h3>Buenos Aires</h3>
+            <p>Argentina. Territorio previsto: mismo dispositivo, adaptado a un sector seleccionado.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Lámina 4 · Instrumentos -->
+    <section class="lamina" id="instrumentos" aria-labelledby="t-instrumentos">
+      <h2 id="t-instrumentos">¿Cómo se recopilaron<br>las experiencias?</h2>
+      <div class="instrumentos">
+        <figure>
+          <img src="assets/img/modulo_T08.jpg" width="1600" height="948" loading="lazy"
+               alt="Módulo físico del estudio: un plano de Barrio Puerto con franjas de acrílico verdes, amarillas y rojas ubicadas sobre las calles.">
+        </figure>
+        <ol>
+          <li><span class="num" aria-hidden="true">1</span><p><strong>Fichas de observación</strong><span class="desc">Condiciones físicas y sensoriales</span></p></li>
+          <li><span class="num" aria-hidden="true">2</span><p><strong>Encuestas</strong><span class="desc">Percepción y experiencias subjetivas</span></p></li>
+          <li><span class="num" aria-hidden="true">3</span><p><strong>Modelo visual</strong><span class="desc">Franjas, superposición y recorridos</span></p></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bandas inferiores con las flechas moradas del wireframe -->
+  <nav class="pie" aria-label="Navegación entre láminas">
+    <button class="flecha anterior" type="button" id="anterior" aria-label="Lámina anterior">
+      <svg viewBox="0 0 80 50" aria-hidden="true"><path d="M74 25H8M28 5 8 25l20 20"/></svg>
+    </button>
+    <button class="flecha siguiente" type="button" id="siguiente" aria-label="Lámina siguiente">
+      <svg viewBox="0 0 80 50" aria-hidden="true"><path d="M6 25h66M52 5l20 20-20 20"/></svg>
+    </button>
+    <a class="boton" id="explorar" href="visualizacion.html" hidden>Explorar tramas</a>
+  </nav>
+</body>
+</html>
