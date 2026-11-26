@@ -1,15 +1,15 @@
 "use strict";
 /* =========================================================================
-   TRAMAS DEL TRÁNSITO · script único para index.html y visualizacion.html (V4)
+   TRAMAS DEL TRÁNSITO · script único para index.html y visualizacion.html (V10)
    Clase 7: JavaScript externo; variables, funciones, objetos, querySelector,
    manejo del DOM y eventos (addEventListener).
    Organización:
-     1. Configuración central (colores, tiempos, niveles)
+     1. Configuración central (colores, tiempos, niveles, geometría)
      2. Utilidades
-     3. HTML 1: láminas, portada estática y flechas moradas
-     4. HTML 2: carga de datos (empíricos y simulación por separado)
+     3. HTML 1: cinco láminas, portada estática y flechas moradas
+     4. HTML 2: carga de datos (Barrio Puerto y entorno de Plaza Lavalle, ambos empíricos)
      5. HTML 2: construcción de las tramas (un mismo componente para ambos territorios)
-     6. HTML 2: estado, transiciones y navegación (azul / lila)
+     6. HTML 2: estado, transiciones y navegación (flecha única + título)
      7. HTML 2: paneles de datos
      8. Arranque
    ========================================================================= */
@@ -24,25 +24,43 @@ const CONFIG = {
   },
   ordenTonos: ["dificil", "medio", "facil"],
   niveles: [
-    { id: "tono",       num: "01", nombre: "Tono",       comp: "Tránsito",                   ind: "Tonalidad predominante" },
-    { id: "cuerpo",     num: "02", nombre: "Cuerpo",     comp: "Volumen de franjas",         ind: "Volumen de franjas" },
-    { id: "superficie", num: "03", nombre: "Superficie", comp: "Condiciones del entorno",    ind: "Condiciones del entorno" },
-    { id: "sensacion",  num: "04", nombre: "Sensación",  comp: "Experiencias mencionadas",   ind: "Experiencias mencionadas" }
+    { id: "tono",       num: "01", nombre: "Tono",       comp: "Tránsito",                 ind: "Tonalidad predominante" },
+    { id: "cuerpo",     num: "02", nombre: "Cuerpo",     comp: "Volumen de franjas",       ind: "Volumen de franjas" },
+    { id: "superficie", num: "03", nombre: "Superficie", comp: "Condiciones del entorno",  ind: "Condiciones del entorno" },
+    { id: "sensacion",  num: "04", nombre: "Sensación",  comp: "Experiencias mencionadas", ind: "Experiencias mencionadas" }
   ],
-  // Tiempos en ms (intervalos de referencia del encargo; se copian a variables CSS)
-  tiempos: { separar: 1000, inclinar: 1000, elevar: 620, replegar: 520, franja: 650, panel: 340,
-             autoCapas: 1150, salidaHover: 220, salidaResalte: 180, retardoTanda: 24, resalte: 300 },
-  geometria: { grosorH: 8.2, grosorV: 5.8, saltoTanda: .0125 },
-  // Referencias de orientación (solo representación visual: no son unidades de datos ni controles).
-  // Prat, Sotomayor y Serrano se rotulan una sola vez, sobre la segunda franja horizontal superior.
-  // [texto, eje, posición del eje (%), punto a lo largo de la franja (%)]
+  // Tiempos en ms (se copian a variables CSS)
+  // desplegar / plegar: apertura progresiva por tandas en la vista individual (más lenta que el resto)
+  // desplegar / plegar: duración de cada capa; retardoTanda / retardoPliegue: escalonado entre capas.
+  // Secuencia completa de apertura ≈ 13 × 115 + 100 + 820 ≈ 2,4 s; cierre ≈ 13 × 55 + 40 + 600 ≈ 1,4 s.
+  tiempos: { separar: 1500, inclinar: 1000, elevar: 680, replegar: 560, franja: 650, panel: 340,
+             desplegar: 820, plegar: 600, autoCapas: 1150, salidaHover: 380, salidaResalte: 180,
+             retardoTanda: 115, retardoPliegue: 55, retardoFrente: 1, resalte: 300,
+             // V10 · desglose por TANDA (vista individual, antes de «Ver datos recopilados»): todas las franjas
+             // de una tanda suben juntas; T01 → T02 → … → T14 con 320 ms entre inicios; cada tanda tarda
+             // 900–1 000 ms. Apertura completa ≈ 13 × 320 + 1 000 ≈ 5,2 s. Cierre en orden inverso, 170 ms
+             // entre tandas, solo para las tandas que alcanzaron a subir.
+             desglose: { capa: 320, sube: 900, subePorCapa: 8, capaCierre: 170, baja: 720,
+                         margenSuperior: .1, saltoMin: .032, saltoMax: .07 } },
+  geometria: {
+    saltoTanda: .032,          // despliegue por tandas: separación entre capas (fracción del ancho W)
+    // V8: sin desplazamientos por franja. Todas las franjas de una calle coinciden exactamente con su eje.
+    // CUERPO · regla cuantitativa (ver README):
+    //   comparación: grosor de la placa verde = 0,07·W × (franjas del territorio / máximo de ambos territorios)
+    //   individual:  grosor de la capa         = 0,055·W × (franjas de la unidad / máximo de todas las unidades)
+    cuerpoComp: .07, cuerpoInd: .055
+  },
+  // Rótulos de orientación (solo representación visual: no son unidades de datos ni controles).
+  // [texto, eje, posición del eje (%), punto a lo largo de la franja (%)].
+  // Regla común: horizontales cerca de su inicio izquierdo; verticales sobre su tramo central.
   rotulos: {
-    bp: [["Prat", "h", 14.5, 11], ["Sotomayor", "h", 14.5, 29], ["Serrano", "h", 14.5, 69],
-         ["Cochrane", "h", 38, 25], ["Blanco", "h", 66, 26], ["Errázuriz", "h", 90, 50],
-         ["Sotomayor 1", "v", 16.5, 79], ["Sotomayor 2", "v", 35.7, 58], ["Almirante Muñoz", "v", 54.4, 58],
-         ["Almirante Goñi", "v", 65, 79], ["Almirante Pérez", "v", 74, 45], ["Clave", "v", 83.8, 79],
-         ["Echaurren", "v", 92, 45]],
-    ba: []   // se completa con la cartografía verificada de Buenos Aires
+    bp: [["Prat", "h", 14.5, 9], ["Sotomayor", "h", 14.5, 27], ["Serrano", "h", 14.5, 69],
+         // V10: Cochrane, Blanco y Errázuriz centrados a lo largo de su franja (antes, 27 %)
+         ["Cochrane", "h", 38, 50], ["Blanco", "h", 66, 50], ["Errázuriz", "h", 90, 50],
+         // verticales: hacia el centro del tramo entre Cochrane y Blanco (antes, en el extremo delantero)
+         ["Sotomayor 1", "v", 16.5, 49], ["Sotomayor 2", "v", 35.7, 49], ["Alm. Muñoz", "v", 54.4, 49],
+         ["Alm. Goñi", "v", 65, 49], ["Alm. Pérez", "v", 74, 49], ["Clave", "v", 83.8, 49], ["Echaurren", "v", 92, 49]],
+    ba: null   // se generan desde las unidades con «etiqueta» (calles con nombre, no intertramos)
   }
 };
 
@@ -52,15 +70,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const movimientoReducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
+const num = (x, d = 2) => Number(x).toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
 function aplicarTiempos() {
   const r = document.documentElement.style;
-  r.setProperty("--t-separar", CONFIG.tiempos.separar + "ms");
-  r.setProperty("--t-inclinar", CONFIG.tiempos.inclinar + "ms");
-  r.setProperty("--t-elevar", CONFIG.tiempos.elevar + "ms");
-  r.setProperty("--t-replegar", CONFIG.tiempos.replegar + "ms");
-  r.setProperty("--t-franja", CONFIG.tiempos.franja + "ms");
-  r.setProperty("--t-panel", CONFIG.tiempos.panel + "ms");
-  r.setProperty("--t-resalte", CONFIG.tiempos.resalte + "ms");
+  ["separar", "inclinar", "elevar", "replegar", "franja", "panel", "resalte", "desplegar", "plegar"].forEach((k) => r.setProperty(`--t-${k}`, CONFIG.tiempos[k] + "ms"));
 }
 /* Pseudoaleatorio determinista: la misma trama en cada visita */
 function semilla(texto) { let h = 2166136261; for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
@@ -77,8 +90,25 @@ const ICONOS = {
 };
 const icono = (k) => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k] || ""}</svg>`;
 
+/* Suavizado de Chaikin: redondea los vértices de una polilínea sin perder su ritmo (zigzag ordenado) */
+function chaikin(p, vueltas = 2, cerrado = false) {
+  let q = p;
+  for (let v = 0; v < vueltas; v++) {
+    const r = cerrado ? [] : [q[0]];
+    const n = cerrado ? q.length : q.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [q[i], q[(i + 1) % q.length]];
+      r.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]);
+    }
+    if (!cerrado) r.push(q[q.length - 1]);
+    q = r;
+  }
+  return q;
+}
+const trazo = (p, cerrar) => "M" + p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L") + (cerrar ? " Z" : "");
+
 /* =========================================================================
-   3. HTML 1 · El estudio (cuatro láminas)
+   3. HTML 1 · El estudio (cinco láminas)
    ========================================================================= */
 /* Tejido estático de la portada: grilla muestreada del wireframe (columnas × filas). Sin animación. */
 const TEJIDO = {
@@ -107,7 +137,8 @@ function tejerPortada(el) {
   el.append(frag);
 }
 function iniciarEstudio() {
-  const LAMINAS = ["portada", "pregunta", "territorios", "instrumentos"];
+  // Cinco momentos: la lámina «contexto» (¿Cómo y por qué…?) va entre «territorios» e «instrumentos»
+  const LAMINAS = ["portada", "pregunta", "territorios", "contexto", "instrumentos"];
   let actual = 0;
   tejerPortada($(".tejido"));
   const mostrar = (i, enfocar = true) => {
@@ -133,7 +164,7 @@ function iniciarEstudio() {
   $("#explorar").addEventListener("click", (e) => {      // continuidad hacia HTML 2
     if (movimientoReducido()) return;
     e.preventDefault();
-    const destino = e.currentTarget.href;   // currentTarget deja de existir fuera del evento
+    const destino = e.currentTarget.href;
     document.body.classList.add("saliendo");
     setTimeout(() => { location.href = destino; }, 380);
   });
@@ -148,13 +179,10 @@ function iniciarEstudio() {
 }
 
 /* =========================================================================
-   4. HTML 2 · DATOS (empíricos y simulación en archivos separados)
+   4. HTML 2 · DATOS (data/datos-publicos.json, generado por tools/procesar_datos.py)
    ========================================================================= */
-const TER = {
-  bp: { id: "bp", nombre: "Barrio Puerto", lugar: "Valparaíso, Chile.", simulado: false, unidades: [], franjas: [], porId: {} },
-  ba: { id: "ba", nombre: "Buenos Aires", lugar: "Argentina.", simulado: true, unidades: [], franjas: [], porId: {} }
-};
-let DATOS = null;   // datos públicos de Barrio Puerto (data/datos-publicos.json)
+const TER = { bp: { id: "bp" }, ba: { id: "ba" } };
+let DATOS = null;
 
 /* Carga: JSON por fetch (servidor local o publicación estática). Si se abre con doble clic (file://)
    se usa la copia data/*.js generada por el mismo script de procesamiento. */
@@ -172,131 +200,255 @@ async function cargarJSON(nombre, global) {
     return window[global];
   }
 }
-function predominio(conteo) {
-  const m = Math.max(...Object.values(conteo));
-  return m > 0 ? Object.keys(conteo).filter((c) => conteo[c] === m) : [];
-}
-function prepararTerritorio(t, unidades, franjas) {
-  t.unidades = unidades.map((u) => {
-    const conteo = u.conteo || { facil: 0, medio: 0, dificil: 0 };
-    if (!u.conteo) franjas.filter((f) => f.unidad === u.id).forEach((f) => (conteo[f.cat] += f.n));
-    const pred = u.predominio || predominio(conteo);
+function prepararTerritorio(t, d) {
+  Object.assign(t, { nombre: d.nombre, lugar: d.lugar, geo: d.geometria, totales: d.totales, encuestas: d.encuestas,
+                     fichas: d.fichas_observacion, reticula: d.reticula });
+  const orden = ["facil", "medio", "dificil"];
+  t.unidades = d.unidades.map((u) => {
     // orden de los dos colores de una predominancia mixta: de menor a mayor dificultad
-    const orden = ["facil", "medio", "dificil"];
-    const p = [...pred].sort((a, b) => orden.indexOf(a) - orden.indexOf(b));
-    return { ...u, conteo, predominio: pred, mixta: pred.length > 1, p1: p[0], p2: p[p.length - 1],
-             total: Object.values(conteo).reduce((a, b) => a + b, 0),
-             capas: t.simulado ? ["tono", "cuerpo"] : u.capas };
+    const p = [...u.predominio].sort((a, b) => orden.indexOf(a) - orden.indexOf(b));
+    return { ...u, mixta: u.predominio.length > 1, p1: p[0], p2: p[p.length - 1] };
   });
   t.porId = Object.fromEntries(t.unidades.map((u) => [u.id, u]));
-  t.franjas = franjas.filter((f) => f.unidad && t.porId[f.unidad]);   // sin ubicación verificable: se conserva en los datos, no se dibuja
+  t.franjas = d.franjas.filter((f) => f.unidad && t.porId[f.unidad]);   // sin ubicación verificable: no se dibuja
+  t.evidencias = DATOS.evidencias.filter((e) => e.territorio === t.id);
+  if (!CONFIG.rotulos[t.id]) {
+    CONFIG.rotulos[t.id] = t.unidades.filter((u) => u.etiqueta)
+      // V10: horizontales en el punto medio de su tramo; verticales en el tramo central (sin cambios)
+      .map((u) => [u.etiqueta, u.eje, u.pos, u.eje === "h" ? (u.ext[0] + u.ext[1]) / 2 : 51]);
+  }
 }
 
 /* =========================================================================
    5. HTML 2 · CONSTRUCCIÓN DE LAS TRAMAS
    ========================================================================= */
-const TANDAS = {};
+const grosorDe = (t, u) => (u.eje === "h" ? t.geo.grosorH : t.geo.grosorV);
 function construirTrama(t) {
   const cont = $("#t-" + t.id);
   cont.innerHTML = "";
   const placa = document.createElement("div"); placa.className = "placa";
   const estira = document.createElement("div"); estira.className = "estira";
   placa.append(estira); cont.append(placa);
-  const azar = semilla(t.id);
   const G = CONFIG.geometria;
   const tandas = [...new Set(t.franjas.map((f) => f.tanda))].sort();
-  TANDAS[t.id] = tandas;
+  t.tandas = tandas;
+
+  // CUERPO comparativo: grosor proporcional al total de franjas del territorio (regla en CONFIG.geometria)
+  const maxTotal = Math.max(TER.bp.totales.general, TER.ba.totales.general);
+  cont.style.setProperty("--grosor-cuerpo", `calc(var(--W) * ${(G.cuerpoComp * t.totales.general / maxTotal).toFixed(4)})`);
 
   // Planos comparativos (Sensación en la base → Superficie → Cuerpo; Tono = las franjas elevadas)
   estira.insertAdjacentHTML("beforeend", `
-    <div class="plano plano-sensacion" data-capa="sensacion" role="button" tabindex="-1" aria-label="Nivel 04 Sensación">${sensacionSVG(azar)}</div>
-    <div class="plano plano-superficie" data-capa="superficie" role="button" tabindex="-1" aria-label="Nivel 03 Superficie"></div>
-    <div class="plano plano-cuerpo" data-capa="cuerpo" role="button" tabindex="-1" aria-label="Nivel 02 Cuerpo"></div>`);
+    <div class="plano plano-sensacion" data-capa="sensacion" role="button" tabindex="-1" aria-label="Nivel 04 Sensación de ${t.nombre}">${sensacionSVG()}</div>
+    <div class="plano plano-superficie" data-capa="superficie" role="button" tabindex="-1" aria-label="Nivel 03 Superficie de ${t.nombre}"><i class="cara cara-a"></i><i class="cara cara-b"></i><i class="cara cara-c"></i><i class="cara cara-d"></i></div>
+    <div class="plano plano-cuerpo" data-capa="cuerpo" role="button" tabindex="-1" aria-label="Nivel 02 Cuerpo de ${t.nombre}: ${t.totales.general} franjas"><i class="cara cara-a"></i><i class="cara cara-b"></i><i class="cara cara-c"></i><i class="cara cara-d"></i></div>`);
 
-  // Franjas: una por franja física (columna «Cantidad» expandida). Posición abstracta + leve desfase.
+  // V8 · Retícula estructural: todos los ejes del módulo (BP 8 + 10, BA 7 + 10), incluidos los vacíos.
+  const ret = document.createElement("div"); ret.className = "reticula"; ret.setAttribute("aria-hidden", "true");
+  ["h", "v"].forEach((eje) => t.reticula[eje].forEach((pos) => {
+    const e = document.createElement("i"), g = eje === "h" ? t.geo.grosorH : t.geo.grosorV;
+    e.className = "eje-base " + eje;
+    e.style.cssText = eje === "h" ? `left:3%;width:94%;top:${pos - g / 2}%;height:${g}%` : `top:4%;height:92%;left:${pos - g / 2}%;width:${g}%`;
+    ret.append(e);
+  }));
+  estira.append(ret);
+
+  // Franjas: una por franja física (columna «Cantidad» expandida), alineadas exactamente con su eje.
+  // En reposo quedan bajo la «base»; se ven al desplegarse por tandas y como nivel Tono en la comparación.
+  // Orden de dibujo (igual en ambos territorios): verticales y luego horizontales.
+  // V9 · Franjas horizontales continuas: si en una tanda todas las franjas de la calle tienen el mismo
+  // color, se dibujan a lo largo de toda la calle (el costado no aporta una respuesta distinta). Si los
+  // costados recibieron colores distintos en la misma tanda, se conservan sus mitades. Los datos de
+  // izquierda/derecha no se modifican.
+  const coloresTanda = {};
+  t.franjas.forEach((f) => { const k = f.unidad + "|" + f.tanda; (coloresTanda[k] = coloresTanda[k] || new Set()).add(f.cat); });
+  const extDibujo = (f, u) => (u.eje === "h" && coloresTanda[f.unidad + "|" + f.tanda].size === 1 ? u.ext : f.ext || u.ext);
+  const orden = [...t.franjas].sort((a, b) => {
+    const ua = t.porId[a.unidad], ub = t.porId[b.unidad];
+    if (ua.eje !== ub.eje) return ua.eje === "v" ? -1 : 1;
+    if (ua !== ub) return t.unidades.indexOf(ua) - t.unidades.indexOf(ub);
+    return Number(ua.predominio.includes(a.cat)) - Number(ub.predominio.includes(b.cat));
+  });
   const frag = document.createDocumentFragment();
-  const vistos = {};
-  t.franjas.forEach((f) => {
+  orden.forEach((f) => {
     const u = t.porId[f.unidad];
+    const ti = Math.max(0, tandas.indexOf(f.tanda));
     for (let k = 0; k < f.n; k++) {
-      const idx = (vistos[u.id] = (vistos[u.id] || 0) + 1);
       const el = document.createElement("i");
       el.className = "franja " + u.eje;
-      el.dataset.u = u.id;
-      el.dataset.capa = "tono";   // solo recibe el puntero en la vista de capas y si está dentro del tono
-      const dPerp = ((idx * 37) % 7 - 3) * .32 + (azar() - .5) * .5;
-      const dLarg = ((idx * 53) % 5 - 2) * .35;
-      const [a, b] = f.ext || u.ext;
-      const g = u.eje === "h" ? G.grosorH : G.grosorV;
+      el.dataset.u = u.id; el.dataset.f = f.id;
+      el.dataset.capa = "tono";
+      const g = grosorDe(t, u);
+      const [a, b] = extDibujo(f, u);
       el.style.cssText = u.eje === "h"
-        ? `left:${a + dLarg}%;width:${b - a}%;top:${u.pos - g / 2 + dPerp}%;height:${g}%;`
-        : `top:${a + dLarg}%;height:${b - a}%;left:${u.pos - g / 2 + dPerp}%;width:${g}%;`;
-      const ti = Math.max(0, tandas.indexOf(f.tanda));
+        ? `left:${a}%;width:${b - a}%;top:${u.pos - g / 2}%;height:${g}%;`
+        : `top:${a}%;height:${b - a}%;left:${u.pos - g / 2}%;width:${g}%;`;
       el.style.setProperty("--c", CONFIG.categorias[f.cat].css);
       el.style.setProperty("--p1", CONFIG.categorias[u.p1]?.css || "var(--gris-franja)");
       el.style.setProperty("--p2", CONFIG.categorias[u.p2]?.css || "var(--gris-franja)");
-      el.style.setProperty("--zt", `calc(var(--W) * ${(G.saltoTanda * (ti + 1)).toFixed(4)})`);
-      el.style.setProperty("--retardo", ti * CONFIG.tiempos.retardoTanda + "ms");
+      // V10: la separación entre tandas (--salto-tanda) se calcula según el espacio libre sobre la trama
+      el.style.setProperty("--zt", `calc(var(--salto-tanda, calc(var(--W) * ${G.saltoTanda})) * ${ti + 1})`);
+      el.dataset.tanda = f.tanda;
+      // Escalonado espacial: cada capa sube después de la que queda debajo (altura final), y dentro de una
+      // capa, primero lo que está más adelante (abajo en pantalla). El cierre recorre el orden inverso.
+      const frente = (100 - (u.eje === "h" ? u.pos : 50)) * CONFIG.tiempos.retardoFrente;
+      el.style.setProperty("--retardo", Math.round(ti * CONFIG.tiempos.retardoTanda + frente) + "ms");
+      el.style.setProperty("--retardo-pliegue", Math.round((tandas.length - 1 - ti) * CONFIG.tiempos.retardoPliegue + (100 - frente) * .4) + "ms");
       frag.append(el);
     }
   });
   estira.append(frag);
+  programarDesglose(t, estira, tandas);
+  // Base (trama de origen): una huella por calle con su tono predominante (dos colores si hay empate).
+  // Permanece anclada en todas las vistas; sobre ella se elevan las franjas o los niveles.
+  const bases = document.createDocumentFragment();
+  [...t.unidades].sort((a, b) => (a.eje === b.eje ? 0 : a.eje === "v" ? -1 : 1)).forEach((u) => {   // verticales debajo
+    const el = document.createElement("i");
+    el.className = "base " + u.eje; el.dataset.u = u.id;
+    el.style.cssText = rect(t, u, 0);
+    el.style.setProperty("--p1", CONFIG.categorias[u.p1]?.css || "var(--gris-franja)");
+    el.style.setProperty("--p2", CONFIG.categorias[u.p2]?.css || "var(--gris-franja)");
+    bases.append(el);
+  });
+  estira.append(bases);
   estira.insertAdjacentHTML("beforeend",
-    `<div class="plano plano-tono" data-capa="tono" role="button" tabindex="-1" aria-label="Nivel 01 Tono"></div>`);
+    `<div class="plano plano-tono" data-capa="tono" role="button" tabindex="-1" aria-label="Nivel 01 Tono de ${t.nombre}"></div>`);
 
-  // Zonas seleccionables (una por unidad): área estable, invisible, sobre cada franja
+  // Zonas seleccionables (una por unidad). Su grosor se amplía, pero nunca invade la zona de la
+  // franja paralela vecina: así una franja no bloquea la selección de otra.
   const zonas = document.createElement("div"); zonas.className = "zonas";
   t.unidades.forEach((u) => {
     const z = document.createElement("button");
-    z.type = "button"; z.className = "zona"; z.dataset.u = u.id; z.tabIndex = -1;
-    z.style.cssText = rect(u, 1.6);
-    z.setAttribute("aria-label", etiquetaZona(t, u));
+    z.type = "button"; z.className = "zona " + u.eje; z.dataset.u = u.id; z.tabIndex = -1;
+    z.style.cssText = rectZona(t, u);
+    z.setAttribute("aria-label", etiquetaZona(u));
+    z.innerHTML = '<i class="nucleo"></i>';   // franja central: tiene prioridad en los cruces
     zonas.append(z);
   });
   // Anclas de los rótulos: dos puntos en el plano por calle, para ubicar y orientar el texto en pantalla
   const anclas = document.createElement("div"); anclas.className = "anclas"; anclas.setAttribute("aria-hidden", "true");
   const capa2d = document.createElement("div"); capa2d.className = "rotulos-2d"; capa2d.dataset.t = t.id; capa2d.setAttribute("aria-hidden", "true");
+  // V10 · Cada rótulo tiene posiciones candidatas a lo largo de su calle (la principal y pequeños
+  // corrimientos); si choca con otro, se corre en vez de ocultarse. Av. Corrientes nunca se oculta.
   (CONFIG.rotulos[t.id] || []).forEach(([texto, eje, pos, a], i) => {
-    const p = eje === "h" ? [[a, pos], [a + 4, pos]] : [[pos, a], [pos, a + 4]];
-    p.forEach(([x, y], k) => { const m = document.createElement("i"); m.className = "ancla"; m.dataset.r = i; m.dataset.k = k;
-      m.style.cssText = `left:${x}%;top:${y}%`; anclas.append(m); });
-    const r = document.createElement("span"); r.className = "rotulo-calle"; r.dataset.r = i; r.textContent = texto;
+    CORRIMIENTOS.forEach((d, c) => {
+      const ac = Math.min(90, Math.max(6, a + d));
+      const p = eje === "h" ? [[ac - 3, pos], [ac + 3, pos]] : [[pos, ac - 3], [pos, ac + 3]];
+      p.forEach(([x, y], k) => { const m = document.createElement("i"); m.className = "ancla"; m.dataset.r = i; m.dataset.c = c; m.dataset.k = k;
+        m.style.cssText = `left:${x}%;top:${y}%`; anclas.append(m); });
+    });
+    const r = document.createElement("span"); r.className = "rotulo-calle " + eje; r.dataset.r = i; r.dataset.c = 0; r.textContent = texto;
+    if (ROTULOS_ESENCIALES.includes(texto)) r.dataset.esencial = "";
     capa2d.append(r);
   });
   $("#viz").append(capa2d);
   const toque = document.createElement("button");
   toque.type = "button"; toque.className = "toque"; toque.tabIndex = -1;
-  toque.setAttribute("aria-label", "Desglosar la trama por tandas");
+  toque.setAttribute("aria-label", `Desglosar la trama de ${t.nombre} por tandas`);
   estira.append(zonas, anclas, toque);
-  // Índice franjas por unidad: el resaltado solo toca las franjas que cambian
   t.franjasPorUnidad = {};
   $$(`#t-${t.id} .franja`).forEach((f) => (t.franjasPorUnidad[f.dataset.u] = t.franjasPorUnidad[f.dataset.u] || []).push(f));
+  t.basePorUnidad = Object.fromEntries($$(`#t-${t.id} .base`).map((b) => [b.dataset.u, b]));
+}
+
+/* V9 · Secuencia del desglose por franjas (solo vista individual). Variables propias (--ret-sube,
+   --ret-baja, --dur-sube, --dur-baja): no alteran los retardos del despliegue de los cuatro niveles. */
+function programarDesglose(t, estira, tandas) {
+  // V10 · La unidad de animación es la TANDA: todas sus franjas comparten retardo y duración.
+  const D = CONFIG.tiempos.desglose;
+  t.nTandas = tandas.length;
+  $$(".franja", estira).forEach((el) => {
+    const k = tandas.indexOf(el.dataset.tanda);
+    el.style.setProperty("--ret-sube", k * D.capa + "ms");               // T01 0 ms, T02 320 ms, …, T14 4 160 ms
+    el.style.setProperty("--dur-sube", D.sube + k * D.subePorCapa + "ms");
+    el.style.setProperty("--ret-baja", `var(--rb-${k}, 0ms)`);           // se fija al cerrar (ver cerrarDesglose)
+    el.style.setProperty("--dur-baja", D.baja + "ms");
+  });
+  // Sondas para medir cuánto sube en pantalla un píxel de elevación (perspectiva real de la escena)
+  estira.insertAdjacentHTML("beforeend", '<i class="sonda" data-z="0"></i><i class="sonda" data-z="100"></i>');
+}
+/* V10 · Separación entre tandas: usa el espacio libre entre la trama y la barra superior (más un margen
+   para el título del territorio), para que ninguna tanda quede cortada. Se mide con la escena quieta. */
+function calcularSalto(t) {
+  const ter = $("#t-" + t.id), D = CONFIG.tiempos.desglose;
+  const [s0, s100] = $$(".sonda", ter).map((e) => e.getBoundingClientRect().top);
+  const porPx = (s0 - s100) / 100;                                       // px de pantalla por px de elevación
+  const tope = $(".barra").getBoundingClientRect().bottom + innerHeight * D.margenSuperior;
+  const arriba = $(".reticula", ter).getBoundingClientRect().top;
+  const W = ter.offsetWidth;
+  if (!(porPx > 0) || !W) return;
+  const salto = Math.max(W * D.saltoMin, Math.min(W * D.saltoMax, (arriba - tope) / porPx / t.nTandas));
+  ter.style.setProperty("--salto-tanda", salto.toFixed(1) + "px");
+}
+const escenaQuieta = (ter) => !ter.getAnimations({ subtree: true }).some((a) => a.playState === "running" &&
+  !(a.effect?.target?.classList?.contains("franja")));
+/* Cierre en orden inverso, solo para las tandas que alcanzaron a iniciar su subida: la más alta baja
+   primero; las que aún no subían se quedan en la base (sin esperas ni saltos). */
+function cerrarDesglose(t) {
+  const ter = $("#t-" + t.id), D = CONFIG.tiempos.desglose;
+  const iniciadas = Math.min(t.nTandas, Math.floor((performance.now() - (t.inicioDesglose || 0)) / D.capa) + 1);
+  for (let k = 0; k < t.nTandas; k++)
+    ter.style.setProperty(`--rb-${k}`, (k < iniciadas ? (iniciadas - 1 - k) * D.capaCierre : 0) + "ms");
+}
+function rect(t, u, extra = 0) {
+  const [a, b] = u.ext, g = grosorDe(t, u) + extra;
+  return u.eje === "h" ? `left:${a}%;width:${b - a}%;top:${u.pos - g / 2}%;height:${g}%`
+                       : `top:${a}%;height:${b - a}%;left:${u.pos - g / 2}%;width:${g}%`;
+}
+function rectZona(t, u) {
+  const g = grosorDe(t, u);
+  const solapa = (v) => v.eje === u.eje && v.ext[0] < u.ext[1] && v.ext[1] > u.ext[0];
+  const vecinas = t.unidades.filter((v) => v !== u && solapa(v) && v.pos !== u.pos);
+  const d = Math.min(Infinity, ...vecinas.map((v) => Math.abs(v.pos - u.pos)));
+  const ancho = Math.max(g * .8, Math.min(g + 2.6, d - .3));      // ampliación sin solapar a la vecina
+  // Eje compartido (BP: los dos intertramos entre Sotomayor 2 y Almirante Muñoz): el área seleccionable
+  // se divide en carriles, uno por unidad, sin duplicar el eje visible.
+  const comparten = t.unidades.filter((v) => solapa(v) && v.pos === u.pos);
+  const n = comparten.length, i = comparten.indexOf(u);
+  const ini = u.pos - ancho / 2 + ancho * i / n, w = ancho / n;
+  const [a, b] = u.ext;
+  return u.eje === "h" ? `left:${a - 1}%;width:${b - a + 2}%;top:${ini}%;height:${w}%`
+                       : `top:${a - 1}%;height:${b - a + 2}%;left:${ini}%;width:${w}%`;
 }
 
 /* Rótulos en pantalla: se proyectan desde dos anclas del plano, de modo que siguen la franja
    (posición y dirección en perspectiva) pero con letra plana, legible y de tamaño estable. */
 let siguiendoRotulos = 0;
-function colocarRotulos() {
+const CORRIMIENTOS = [0, 5, -5, 10, -10];
+const ROTULOS_ESENCIALES = ["Av. Corrientes"];
+function colocarRotulos(conColisiones = true) {
   const t = S.territorio, capa = t && $(`.rotulos-2d[data-t="${t}"]`);
   $$(".rotulos-2d").forEach((c) => c.classList.toggle("visible", c === capa && ["datos", "calle"].includes(S.vista)));
   if (!capa || !["datos", "calle"].includes(S.vista)) return;
   const base = $("#viz").getBoundingClientRect();
   const centro = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top]; };
-  $$(".rotulo-calle", capa).forEach((r) => {
-    const [a, b] = [0, 1].map((k) => centro($(`#t-${t} .ancla[data-r="${r.dataset.r}"][data-k="${k}"]`)));
+  // posición (centro del rótulo) y ángulo de la calle para una candidata
+  const geo = (r, c) => {
+    const [a, b] = [0, 1].map((k) => centro($(`#t-${t} .ancla[data-r="${r.dataset.r}"][data-c="${c}"][data-k="${k}"]`)));
     let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
     if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-    r.style.transform = `translate(${a[0].toFixed(1)}px, ${a[1].toFixed(1)}px) rotate(${ang.toFixed(1)}deg) translate(-50%, -50%)`;
-  });
-  // En pantallas pequeñas se omiten, por orden de prioridad, los rótulos que no caben sin superponerse.
-  // Depende solo del tamaño de la trama (nunca del cursor), así que el conjunto visible es estable.
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ang };
+  };
+  const poner = (r, g) => { r.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) rotate(${g.ang.toFixed(1)}deg) translate(-50%, -50%)`; };
+  const rotulos = $$(".rotulo-calle", capa);
+  // Durante una transición: solo se sigue la posición elegida (sin calcular choques)
+  if (!conColisiones) { rotulos.forEach((r) => poner(r, geo(r, r.dataset.c || 0))); return; }
+  const caja = (g, w, h) => {
+    const c = Math.cos(g.ang * Math.PI / 180), s = Math.sin(g.ang * Math.PI / 180);
+    return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => [g.x + x * c - y * s, g.y + x * s + y * c]);
+  };
   const cajas = [];
-  $$(".rotulo-calle", capa).forEach((r) => {
-    const m = new DOMMatrix(getComputedStyle(r).transform), w = r.offsetWidth, h = r.offsetHeight;
-    const caja = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => { const q = m.transformPoint(new DOMPoint(x, y)); return [q.x, q.y]; });
-    const choca = cajas.some((c) => !separadas(c, caja));
-    r.classList.toggle("omitido", choca);
-    if (!choca) cajas.push(caja);
+  const orden = [...rotulos].sort((a, b) => ("esencial" in b.dataset) - ("esencial" in a.dataset));   // esenciales primero
+  orden.forEach((r) => {
+    const w = r.offsetWidth, h = r.offsetHeight;
+    let elegida = null;
+    for (let c = 0; c < CORRIMIENTOS.length && elegida === null; c++) {
+      const g = geo(r, c), k = caja(g, w, h);
+      if (!cajas.some((q) => !separadas(q, k))) { elegida = c; cajas.push(k); poner(r, g); }
+    }
+    if (elegida === null && "esencial" in r.dataset) { elegida = 0; const g = geo(r, 0); cajas.push(caja(g, w, h)); poner(r, g); }
+    r.dataset.c = elegida ?? 0;
+    r.classList.toggle("omitido", elegida === null);
   });
 }
 function separadas(A, B) {   // separación de polígonos convexos (ejes de cada lado)
@@ -311,52 +463,53 @@ function seguirRotulos(ms = CONFIG.tiempos.separar + 400) {   // acompaña la tr
   const fin = performance.now() + ms;
   if (siguiendoRotulos) return void (siguiendoRotulos = fin);
   siguiendoRotulos = fin;
-  const paso = () => { colocarRotulos(); if (performance.now() < siguiendoRotulos) requestAnimationFrame(paso); else siguiendoRotulos = 0; };
+  const paso = () => {
+    const sigue = performance.now() < siguiendoRotulos;
+    colocarRotulos(!sigue);
+    if (sigue) requestAnimationFrame(paso); else siguiendoRotulos = 0;
+  };
   requestAnimationFrame(paso);
 }
-function rect(u, extra = 0) {
-  const G = CONFIG.geometria, [a, b] = u.ext;
-  const g = (u.eje === "h" ? G.grosorH : G.grosorV) + extra;
-  return u.eje === "h" ? `left:${a}%;width:${b - a}%;top:${u.pos - g / 2}%;height:${g}%`
-                       : `top:${a}%;height:${b - a}%;left:${u.pos - g / 2}%;width:${g}%`;
+
+/* Nivel Sensación (comparación): contorno en zigzag ordenado y redondeado.
+   Paso y amplitud regulares; vértices suavizados (Chaikin). Sin animación: no representa datos. */
+function sensacionSVG() {
+  const p = [], paso = 7.5, amp = 2.6;
+  const lado = (x0, y0, x1, y1, nx, ny) => {
+    const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / paso);
+    for (let i = 0; i < n; i++) {
+      const s = i / n, a = (i % 2 ? 1 : -1) * amp;
+      p.push([x0 + (x1 - x0) * s + nx * a, y0 + (y1 - y0) * s + ny * a]);
+    }
+  };
+  lado(3, 3, 97, 3, 0, 1); lado(97, 3, 97, 97, -1, 0); lado(97, 97, 3, 97, 0, -1); lado(3, 97, 3, 3, 1, 0);
+  const d = trazo(chaikin(p, 1, true), true);   // una pasada: vértices redondeados, zigzag reconocible
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="linea" d="${d}"/></svg>`;
 }
-function contornoPuntos(azar) {   // contorno irregular del territorio (nivel Sensación, abstracto)
-  const p = [];
-  for (let i = 0; i <= 10; i++) p.push([i * 10, 2 + azar() * 5]);
-  for (let i = 1; i <= 10; i++) p.push([97 + azar() * 3, i * 10]);
-  for (let i = 9; i >= 0; i--) p.push([i * 10, 95 + azar() * 4]);
-  for (let i = 9; i >= 1; i--) p.push([1 + azar() * 4, i * 10]);
-  return p;
-}
-const trazo = (p) => "M" + p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L") + " Z";
-/* Nivel Sensación: línea orgánica con halo. Su oscilación es decorativa y mínima (±0,7 % del plano,
-   ciclo de 16 s): no representa datos. Se omite con prefers-reduced-motion. */
-function sensacionSVG(azar) {
-  const p = contornoPuntos(azar);
-  const q = p.map(([x, y], i) => [x + Math.sin(i * 1.7) * .7, y + Math.cos(i * 2.3) * .7]);
-  const d0 = trazo(p), d1 = trazo(q);
-  const anim = movimientoReducido() ? "" :
-    `<animate attributeName="d" values="${d0};${d1};${d0}" dur="16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>`;
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <path class="halo" d="${d0}">${anim}</path><path class="linea" d="${d0}">${anim}</path></svg>`;
+/* Nivel Sensación (individual): zigzag continuo a lo largo de la calle, con vértices redondeados */
+function zigzagCalle(eje) {
+  const p = [], tramos = 10;
+  for (let k = 0; k <= tramos; k++) p.push([k * 100 / tramos, k % 2 ? 18 : 82]);
+  const q = chaikin(p, 1).map(([x, y]) => (eje === "h" ? [x, y] : [y, x]));
+  return trazo(q);
 }
 function textoPredominio(u) {
   if (!u.predominio.length) return "sin franjas";
   if (u.mixta) return "predominancia mixta " + [u.p1, u.p2].map((c) => CONFIG.categorias[c].corto).join(" y ");
   return "predominancia de tránsito " + CONFIG.categorias[u.p1].corto;
 }
-function etiquetaZona(t, u) {
-  if (t.simulado) return "Franja demostrativa de Buenos Aires, sin datos de campo";
-  return `${u.nombre}: ${textoPredominio(u)}, ${u.total} ${plural(u.total, "franja", "franjas")}`;
-}
+const etiquetaZona = (u) => `${u.nombre}: ${textoPredominio(u)}, ${u.total} ${plural(u.total, "franja", "franjas")}`;
 
-/* Pila de niveles sobre la calle seleccionada (2, 3 o 4 según la evidencia) */
+/* Pila de niveles sobre la calle seleccionada (2, 3 o 4 según la evidencia).
+   Todas las capas comparten la misma huella (el rectángulo de la calle) y la misma lógica de
+   elevación en ambos territorios: solo cambia el grosor de Cuerpo, que responde al dato. */
 function construirPila(t, u) {
   const estira = $(`#t-${t.id} .estira`);
   const pila = document.createElement("div");
   pila.className = "pila " + u.eje; pila.dataset.u = u.id;
-  pila.style.cssText = rect(u, 0);
-  const azar = semilla(u.id);
+  pila.style.cssText = rect(t, u, 0);
+  const maxU = Math.max(...TER.bp.unidades.map((x) => x.total), ...TER.ba.unidades.map((x) => x.total));
+  const grosor = Math.max(.004, CONFIG.geometria.cuerpoInd * u.total / maxU);
   const orden = ["sensacion", "superficie", "cuerpo", "tono"];
   orden.filter((n) => u.capas.includes(n)).forEach((n, i) => {
     const d = CONFIG.niveles.find((x) => x.id === n);
@@ -364,15 +517,11 @@ function construirPila(t, u) {
     el.className = `nivel nivel-${n} ${u.eje}`; el.dataset.capa = n;
     el.setAttribute("role", "button"); el.tabIndex = 0;
     el.setAttribute("aria-label", `Nivel ${d.num} ${d.nombre} de ${u.nombre}`);
-    el.style.setProperty("--retardo", i * 90 + "ms");
+    el.style.setProperty("--retardo", i * 80 + "ms");
     if (n === "tono") { el.style.setProperty("--p1", CONFIG.categorias[u.p1].css); el.style.setProperty("--p2", CONFIG.categorias[u.p2].css); }
-    if (n === "cuerpo") el.style.setProperty("--grosor", `calc(var(--W) * ${(0.006 + u.total * 0.0011).toFixed(4)})`);
-    if (n === "sensacion") {
-      const pts = []; const pasos = 12;
-      for (let k = 0; k <= pasos; k++) pts.push([k * 100 / pasos, 50 + (azar() - .5) * 70]);
-      const d2 = u.eje === "h" ? pts.map(([x, y]) => `${x} ${y}`) : pts.map(([x, y]) => `${y} ${x}`);
-      el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${d2.join(" L")}"/></svg>`;
-    }
+    if (n === "cuerpo" || n === "superficie") el.innerHTML = '<i class="cara cara-a"></i><i class="cara cara-b"></i><i class="cara cara-c"></i><i class="cara cara-d"></i>';
+    if (n === "cuerpo") el.style.setProperty("--grosor", `calc(var(--W) * ${grosor.toFixed(4)})`);
+    if (n === "sensacion") el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="linea" d="${zigzagCalle(u.eje)}"/></svg>`;
     pila.append(el);
   });
   estira.append(pila);
@@ -382,14 +531,16 @@ function construirPila(t, u) {
 
 /* =========================================================================
    6. HTML 2 · ESTADO, TRANSICIONES Y NAVEGACIÓN
-   Estados persistentes (historial de la flecha azul):
+   Estados persistentes (historial de la flecha):
      superpuestas → separadas → comparar (tono) → capas (nivel)
                              → individual → datos → calle (unidad, nivel)
    Estados efímeros (no entran al historial): tonoPrevio, nivelPrevio, unidadPrevia, explotado.
+   Regreso general: el título «Tramas del tránsito» lleva a la selección de territorios (solo en HTML 2).
    ========================================================================= */
 const VISTAS_TONO = ["comparar", "capas"];
 const VISTAS_INDIVIDUAL = ["individual", "datos", "calle"];
 let S = { vista: "superpuestas", territorio: null, tono: null, unidad: null, nivel: null };
+const CACHE = { filtro: null, sel: null };
 const E = { tonoPrevio: null, nivelPrevio: null, unidadPrevia: null, explotado: false };
 let temporizadorCapas = null, temporizadorSalida = null;
 
@@ -408,17 +559,68 @@ function normalizar(s) {
   }
   return n;
 }
+let temporizadorDesde = null, temporizadorSalto = null;
 function ir(cambios) {
   clearTimeout(temporizadorCapas);
   const antes = S;
+  // V10 · «Separar territorios»: animación continua desde la posición superpuesta (ver separarTerritorios)
+  const separando = antes.vista === "superpuestas" && cambios.vista === "separadas" && !movimientoReducido();
+  if (!separando && cambios.vista && cambios.vista !== antes.vista) cortarSeparacion();
+  const inicio = separando ? ["bp", "ba"].map((k) => { const cs = getComputedStyle($("#t-" + k)); return { tr: cs.translate, s: cs.scale }; }) : null;
+  if (separando) document.body.setAttribute("data-desde-superpuestas", "");
   S = normalizar({ ...S, ...cambios });
   if (S.vista !== antes.vista) { E.tonoPrevio = null; E.nivelPrevio = null; E.unidadPrevia = null; E.explotado = false; }
   if (S.unidad !== antes.unidad) E.nivelPrevio = null;
   render(antes);
+  if (separando) separarTerritorios(inicio);
 }
-/* Flecha azul: estado inmediatamente anterior */
+/* V10 · Separación de territorios (Web Animations, misma técnica que FLIP):
+   1) se leen las posiciones superpuestas; 2) se aplica el estado «separadas» sin transición CSS de
+   posición; 3) se anima desde la posición inicial a la final con fotogramas calculados:
+   el desplazamiento horizontal arranca primero y domina la primera mitad; el vertical y la reducción
+   de escala lo acompañan con un pequeño retraso. Curva sinusoidal (sin rebotes). 2,4 s.
+   Los botones aparecen al terminar (se retira la marca solo en onfinish: sin cortes anticipados). */
+const SEPARACION = { duracion: 2400, finX: .88, retrasoY: .14, retrasoEscala: .04, pasos: 30 };
+let animSeparacion = [];
+function separarTerritorios(inicio) {
+  const easing = (x) => -(Math.cos(Math.PI * Math.min(1, Math.max(0, x))) - 1) / 2;   // sinusoidal de entrada y salida
+  const px = (v) => v.split(" ").map(parseFloat).concat([0, 0]).slice(0, 2);
+  animSeparacion = ["bp", "ba"].map((k, i) => {
+    const el = $("#t-" + k), fin = getComputedStyle(el);
+    const [x0, y0] = px(inicio[i].tr), [x1, y1] = px(fin.translate), s0 = parseFloat(inicio[i].s) || 1, s1 = parseFloat(fin.scale) || 1;
+    const horizontal = Math.abs(x1 - x0) >= Math.abs(y1 - y0);   // en celular el recorrido es vertical: sin retraso
+    const fotos = [];
+    for (let n = 0; n <= SEPARACION.pasos; n++) {
+      const t = n / SEPARACION.pasos;
+      // el desplazamiento horizontal se completa al 88 % del tiempo: a los ¾ los territorios ya están separados
+      const px_ = horizontal ? easing(t / SEPARACION.finX) : easing(t), py = horizontal ? easing((t - SEPARACION.retrasoY) / (1 - SEPARACION.retrasoY)) : px_;
+      // la escala termina junto con el desplazamiento horizontal: los bordes exteriores avanzan siempre hacia afuera
+      const ps = easing((t - SEPARACION.retrasoEscala) / ((horizontal ? SEPARACION.finX : 1) - SEPARACION.retrasoEscala));
+      fotos.push({ offset: t, translate: `${(x0 + (x1 - x0) * px_).toFixed(2)}px ${(y0 + (y1 - y0) * py).toFixed(2)}px`, scale: String(s0 + (s1 - s0) * ps) });
+    }
+    return el.animate(fotos, { duration: SEPARACION.duracion, easing: "linear" });
+  });
+  Promise.all(animSeparacion.map((a) => a.finished)).then(() => {
+    animSeparacion = [];
+    const el = $("#eleccion");
+    el.style.transitionDelay = "0ms";                     // los botones aparecen al llegar (sin espera extra)
+    document.body.removeAttribute("data-desde-superpuestas");
+    setTimeout(() => el.style.removeProperty("transition-delay"), 500);
+  }).catch(() => {});
+}
+/* Si se navega durante la separación, se continúa desde la posición actual (sin saltos) */
+function cortarSeparacion() {
+  if (!animSeparacion.length) { document.body.removeAttribute("data-desde-superpuestas"); return; }
+  animSeparacion.forEach((a) => { try { a.commitStyles(); } catch (e) {} a.cancel(); });
+  const els = ["bp", "ba"].map((k) => $("#t-" + k));
+  animSeparacion = [];
+  document.body.removeAttribute("data-desde-superpuestas");
+  requestAnimationFrame(() => els.forEach((el) => { el.style.removeProperty("translate"); el.style.removeProperty("scale"); }));
+}
+
+/* Flecha única: estado inmediatamente anterior */
 function atras() {
-  if (S.nivel) return ir({ nivel: null });
+  if (S.nivel) return ir({ nivel: null });                          // panel → despliegue de capas (conserva calle/tono)
   switch (S.vista) {
     case "capas": return ir({ vista: "comparar" });                 // conserva el tono fijado
     case "comparar": return S.tono ? ir({ tono: null }) : ir({ vista: "separadas" });
@@ -431,7 +633,7 @@ function atras() {
       setTimeout(() => (location.href = "index.html#instrumentos"), movimientoReducido() ? 0 : 380);
   }
 }
-/* Flecha lila: directamente a la selección de territorios */
+/* Título de la barra (solo HTML 2): regreso general a la selección de territorios */
 const aSeleccion = () => ir({ vista: "separadas" });
 
 function filtroVisible() {
@@ -451,57 +653,67 @@ function render(antes = {}) {
   b.toggleAttribute("data-nivel-fijo", !!S.nivel);
   b.toggleAttribute("data-explotado", E.explotado && S.vista === "individual");
 
-  // Territorio en foco (vistas individuales)
   ["bp", "ba"].forEach((k) => $("#t-" + k).classList.toggle("foco", S.territorio === k));
 
-  // Franjas dentro / fuera del tono (ambos territorios a la vez)
-  ["bp", "ba"].forEach((k) => {
-    const t = TER[k];
-    $$(`#t-${k} .franja`).forEach((f) => {
-      const u = t.porId[f.dataset.u];
-      f.classList.toggle("en-tono", !!filtro && u.predominio.includes(filtro));
-      f.classList.toggle("activa", S.vista === "datos" && S.territorio === k && E.unidadPrevia === u.id);
+  // Rendimiento (V8): las clases de franjas y bases solo se recalculan cuando cambia lo que las determina,
+  // no en cada previsualización de nivel o movimiento del cursor.
+  const claveFiltro = filtro || "";
+  if (CACHE.filtro !== claveFiltro) {
+    CACHE.filtro = claveFiltro;
+    ["bp", "ba"].forEach((k) => {
+      const t = TER[k];
+      t.unidades.forEach((u) => {
+        const dentro = !!filtro && u.predominio.includes(filtro);
+        t.basePorUnidad[u.id].classList.toggle("en-tono", dentro);
+        (t.franjasPorUnidad[u.id] || []).forEach((f) => f.classList.toggle("en-tono", dentro));
+      });
     });
-  });
+    $$(".tono-btn").forEach((x) => x.classList.toggle("en-tono", filtro === x.dataset.tono));
+  }
+  const claveSel = `${S.vista}|${S.territorio}|${S.unidad}`;
+  if (CACHE.sel !== claveSel) {
+    CACHE.sel = claveSel;
+    ["bp", "ba"].forEach((k) => Object.entries(TER[k].basePorUnidad).forEach(([id, el]) => {
+      el.classList.toggle("activa", S.vista === "datos" && S.territorio === k && E.unidadPrevia === id);
+      el.classList.toggle("seleccionada", S.vista === "calle" && S.territorio === k && S.unidad === id);
+    }));
+    // Elementos enfocables según el estado (teclado)
+    const enCapas = S.vista === "capas";
+    $$(".plano").forEach((p) => (p.tabIndex = enCapas ? 0 : -1));
+    $$(".zona").forEach((z) => (z.tabIndex = ["datos", "calle"].includes(S.vista) && z.closest(".territorio").classList.contains("foco") ? 0 : -1));
+    $$(".toque").forEach((z) => (z.tabIndex = S.vista === "individual" && z.closest(".territorio").classList.contains("foco") ? 0 : -1));
+  }
   b.toggleAttribute("data-hay-activa", S.vista === "datos" && !!E.unidadPrevia);
-  $$(".tono-btn").forEach((x) => {
-    x.setAttribute("aria-pressed", String(S.tono === x.dataset.tono));
-    x.classList.toggle("en-tono", filtro === x.dataset.tono);
-  });
+  $$(".tono-btn").forEach((x) => x.setAttribute("aria-pressed", String(S.tono === x.dataset.tono)));
 
-  // Elementos enfocables según el estado (teclado)
-  const enCapas = S.vista === "capas";
-  $$(".plano").forEach((p) => (p.tabIndex = enCapas ? 0 : -1));
-  $$(".zona").forEach((z) => (z.tabIndex = ["datos", "calle"].includes(S.vista) && z.closest(".territorio").classList.contains("foco") ? 0 : -1));
-  $$(".toque").forEach((z) => (z.tabIndex = S.vista === "individual" && z.closest(".territorio").classList.contains("foco") ? 0 : -1));
-
-  $$(".plano-sensacion svg").forEach((svg) => (S.vista === "capas" ? svg.unpauseAnimations?.() : svg.pauseAnimations?.()));
-  // Pila de la calle seleccionada y rótulos de orientación
   actualizarPila(antes);
-  if (antes.vista !== S.vista || antes.territorio !== S.territorio) seguirRotulos();
+  if (S.vista === "individual" && (antes.vista !== "individual" || antes.territorio !== S.territorio)) {
+    clearTimeout(temporizadorSalto);
+    temporizadorSalto = setTimeout(() => { if (S.vista === "individual" && !E.explotado) calcularSalto(TER[S.territorio]); }, CONFIG.tiempos.separar + 150);
+  }
+  if (antes.vista !== S.vista || antes.territorio !== S.territorio || antes.unidad !== S.unidad) seguirRotulos();
 
-  // Textos de la vista individual
   if (S.territorio) {
     const t = TER[S.territorio];
     $("#titulo-nombre").textContent = t.nombre;
     $("#titulo-lugar").textContent = t.lugar;
-    $("#titulo-sim").hidden = !t.simulado;
     const tactil = matchMedia("(hover: none)").matches;
     $("#indicacion-ind").textContent = S.vista === "individual"
       ? (tactil ? "Toca la trama para ver el desglose de capas" : "Pasa el cursor sobre las franjas para ver desglose de capas")
       : S.vista === "datos" ? "Selecciona una franja para desplegar sus niveles de datos"
       : "Selecciona un nivel para desplegar sus respectivos datos";
   }
-  // Flechas
-  $("#flecha-lila").hidden = !["capas", "calle"].includes(S.vista);
-  $("#flecha-azul").setAttribute("aria-label", S.vista === "superpuestas" ? "Volver al estudio (HTML 1)" : "Volver al estado anterior");
+  $("#flecha").setAttribute("aria-label", S.vista === "superpuestas" ? "Volver al estudio" : "Volver al estado anterior");
 
-  // Paneles
-  $("#panel-comp").innerHTML = S.vista === "capas" && S.nivel ? panelComparativo(S.nivel, S.tono) : "";
+  // Paneles: se regeneran solo si cambia su contenido (antes se reescribían en cada hover de nivel)
+  const pc = $("#panel-comp"), claveComp = S.vista === "capas" && S.nivel ? `${S.nivel}|${S.tono}` : "";
+  if (pc.dataset.clave !== claveComp) { pc.innerHTML = claveComp ? panelComparativo(S.nivel, S.tono) : ""; pc.dataset.clave = claveComp; }
   const pi = $("#panel-ind");
-  const nuevoPanel = S.vista === "calle" && S.nivel ? panelIndividual(TER[S.territorio], TER[S.territorio].porId[S.unidad], S.nivel) : "";
-  if (pi.dataset.clave !== `${S.territorio}|${S.unidad}|${S.nivel}`) { pi.innerHTML = nuevoPanel; pi.scrollTop = 0; pi.dataset.clave = `${S.territorio}|${S.unidad}|${S.nivel}`; }
-
+  const clave = `${S.territorio}|${S.unidad}|${S.nivel}`;
+  if (pi.dataset.clave !== clave) {
+    pi.innerHTML = S.vista === "calle" && S.nivel ? panelIndividual(TER[S.territorio], TER[S.territorio].porId[S.unidad], S.nivel) : "";
+    pi.scrollTop = 0; pi.dataset.clave = clave;
+  }
   anunciar(antes);
 }
 function actualizarPila(antes) {
@@ -519,7 +731,7 @@ function actualizarPila(antes) {
   if (pila) { const nv = nivelVisible(); if (nv) pila.dataset.nivel = nv; else delete pila.dataset.nivel; }
 }
 const ANUNCIOS = {
-  superpuestas: "Tramas superpuestas de Barrio Puerto y de la simulación de Buenos Aires.",
+  superpuestas: "Tramas superpuestas de Barrio Puerto y del entorno de Plaza Lavalle.",
   separadas: "Territorios separados. Elige visualizar Barrio Puerto, Buenos Aires o comparar territorios.",
   comparar: "Comparación: ambas tramas inclinadas. Elige un tono para filtrar.",
   capas: "Capas desplegadas. Selecciona un nivel: Tono, Cuerpo, Superficie o Sensación.",
@@ -530,8 +742,9 @@ const ANUNCIOS = {
 function anunciar(antes) {
   if (antes.vista === S.vista && antes.nivel === S.nivel && antes.unidad === S.unidad && antes.tono === S.tono) return;
   let t = ANUNCIOS[S.vista];
+  if (S.territorio) t = `${TER[S.territorio].nombre}. ` + t;
   if (S.tono) t += ` Tono: ${CONFIG.categorias[S.tono].nombre}.`;
-  if (S.unidad) t += TER[S.territorio].simulado ? " Franja demostrativa." : ` Calle: ${TER[S.territorio].porId[S.unidad].nombre}.`;
+  if (S.unidad) t += ` Calle o tramo: ${TER[S.territorio].porId[S.unidad].nombre}.`;
   if (S.nivel) t += ` Nivel: ${CONFIG.niveles.find((n) => n.id === S.nivel).nombre}.`;
   $("#estado-anuncio").textContent = t;
 }
@@ -557,10 +770,14 @@ function enlazarEventos() {
   $("#ver-ba").addEventListener("click", () => ir({ vista: "individual", territorio: "ba" }));
   $("#comparar").addEventListener("click", () => ir({ vista: "comparar" }));
   $("#ver-datos").addEventListener("click", () => ir({ vista: "datos" }));
-  $("#flecha-azul").addEventListener("click", atras);
-  $("#flecha-lila").addEventListener("click", aSeleccion);
+  $("#flecha").addEventListener("click", atras);
+  // Título: regreso directo a la selección de territorios (sin recargar ni salir de HTML 2)
+  $("#titulo-viz").addEventListener("click", (e) => {
+    e.preventDefault();
+    if (S.vista !== "separadas") aSeleccion();
+    $("#estado-anuncio").focus?.();
+  });
 
-  // Tonos: hover y foco previsualizan; clic o Enter fijan
   $$(".tono-btn").forEach((btn) => {
     const t = btn.dataset.tono;
     btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") previsualizarTono(t); });
@@ -571,7 +788,6 @@ function enlazarEventos() {
   });
 
   const escena = $("#escena");
-  // Niveles (planos comparativos y pila individual): mismo comportamiento
   const nivelDe = (e) => e.target.closest?.("[data-capa]");
   escena.addEventListener("pointerover", (e) => { const n = nivelDe(e); if (n && e.pointerType === "mouse") previsualizarNivel(n.dataset.capa); });
   escena.addEventListener("pointerout", (e) => {
@@ -582,7 +798,7 @@ function enlazarEventos() {
   escena.addEventListener("focusin", (e) => {
     const n = nivelDe(e); if (n) previsualizarNivel(n.dataset.capa);
     const z = e.target.closest?.(".zona"); if (z && S.vista === "datos") resaltar(z.dataset.u);
-    if (e.target.classList?.contains("toque")) explotar(true);
+    if (e.target.classList?.contains("toque") && e.target.matches(":focus-visible")) explotar(true);   // solo foco de teclado
   });
   escena.addEventListener("focusout", (e) => {
     if (nivelDe(e)) previsualizarNivel(null);
@@ -595,8 +811,8 @@ function enlazarEventos() {
     const z = e.target.closest(".zona");
     if (z && ["datos", "calle"].includes(S.vista)) {
       // se selecciona la franja que el usuario ve resaltada (en un cruce, la que venía recorriendo)
-      const bajo = e.clientX || e.clientY ? zonasEn(e.clientX, e.clientY) : [];
-      const u = S.vista === "datos" && E.unidadPrevia && bajo.includes(E.unidadPrevia) ? E.unidadPrevia : z.dataset.u;
+      const bajo = e.clientX || e.clientY ? zonasEn(e.clientX, e.clientY) : null;
+      const u = bajo ? elegirZona(bajo, S.vista === "datos" ? E.unidadPrevia : null) || z.dataset.u : z.dataset.u;
       return ir({ vista: "calle", unidad: u, nivel: S.nivel });
     }
     if (e.target.classList.contains("toque") && e.pointerType !== "mouse") explotar(!E.explotado);
@@ -605,9 +821,8 @@ function enlazarEventos() {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[role=button]")) { e.preventDefault(); e.target.click(); }
   });
 
-  // Recorrido continuo de las franjas (modo datos): se lee qué franjas hay bajo el cursor en cada
-  // cuadro; la franja que se venía recorriendo tiene prioridad en los cruces, y al pasar por un hueco
-  // el resaltado espera un instante antes de apagarse. Así no hay saltos ni parpadeos.
+  // Recorrido continuo de las franjas (modo datos): la franja que se venía recorriendo tiene prioridad
+  // en los cruces y, al pasar por un hueco, el resaltado espera un instante antes de apagarse.
   let cuadro = 0, ultimo = null;
   escena.addEventListener("pointermove", (e) => {
     if (S.vista !== "datos" || e.pointerType !== "mouse") return;
@@ -615,10 +830,10 @@ function enlazarEventos() {
     if (cuadro) return;
     cuadro = requestAnimationFrame(() => {
       cuadro = 0;
-      const bajo = zonasEn(...ultimo);
-      if (!bajo.length) return programarApagado();
+      const u = elegirZona(zonasEn(...ultimo), E.unidadPrevia);
+      if (!u) return programarApagado();
       clearTimeout(temporizadorResalte);
-      resaltar(bajo.includes(E.unidadPrevia) ? E.unidadPrevia : bajo[0]);
+      resaltar(u);
     });
   });
   escena.addEventListener("pointerleave", () => { if (S.vista === "datos") programarApagado(); });
@@ -636,15 +851,27 @@ function enlazarEventos() {
     });
   });
 
-  addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { e.preventDefault(); atras(); }
-  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); atras(); } });
   addEventListener("pageshow", () => document.body.classList.remove("saliendo"));
-  addEventListener("resize", () => colocarRotulos());
+  addEventListener("resize", () => {
+    colocarRotulos();
+    clearTimeout(temporizadorSalto);
+    temporizadorSalto = setTimeout(() => { if (S.vista === "individual" && !E.explotado) calcularSalto(TER[S.territorio]); }, 300);
+  });
 }
-/* Zonas bajo un punto de la pantalla (solo del territorio en foco), de arriba hacia abajo */
+/* Zonas bajo un punto (solo del territorio en foco): «núcleos» (franja central de cada zona) y zonas completas */
 function zonasEn(x, y) {
-  return document.elementsFromPoint(x, y).filter((el) => el.classList.contains("zona") && el.closest(".territorio.foco")).map((el) => el.dataset.u);
+  const els = document.elementsFromPoint(x, y).filter((el) => el.closest(".territorio.foco"));
+  return { nucleos: els.filter((el) => el.classList.contains("nucleo")).map((el) => el.parentElement.dataset.u),
+           zonas: els.filter((el) => el.classList.contains("zona")).map((el) => el.dataset.u) };
+}
+/* Prioridad en los cruces: 1) la unidad que se venía recorriendo, si el puntero sigue en su núcleo;
+   2) el núcleo bajo el puntero; 3) la unidad previa si aún está en su zona; 4) la zona superior. */
+function elegirZona({ nucleos, zonas }, previa) {
+  if (previa && nucleos.includes(previa)) return previa;
+  if (nucleos.length) return nucleos[0];
+  if (previa && zonas.includes(previa)) return previa;
+  return zonas[0] || null;
 }
 let temporizadorResalte = null;
 function programarApagado() {
@@ -655,135 +882,196 @@ function programarApagado() {
 function resaltar(id) {
   if (E.unidadPrevia === id || S.vista !== "datos") return;
   const t = TER[S.territorio];
-  (t.franjasPorUnidad[E.unidadPrevia] || []).forEach((f) => f.classList.remove("activa"));
+  t.basePorUnidad[E.unidadPrevia]?.classList.remove("activa");
   E.unidadPrevia = id;
-  (t.franjasPorUnidad[id] || []).forEach((f) => f.classList.add("activa"));
+  t.basePorUnidad[id]?.classList.add("activa");
   document.body.toggleAttribute("data-hay-activa", !!id);
 }
 function explotar(si) {
   clearTimeout(temporizadorSalida);
-  if (si) { if (!E.explotado) { E.explotado = true; render(S); } return; }
-  temporizadorSalida = setTimeout(() => { if (E.explotado) { E.explotado = false; render(S); } }, CONFIG.tiempos.salidaHover);
+  const t = S.territorio && TER[S.territorio];
+  if (si) {
+    if (!E.explotado && t) {
+      const ter = $("#t-" + t.id);
+      if (escenaQuieta(ter) || !ter.style.getPropertyValue("--salto-tanda")) calcularSalto(t);
+      t.inicioDesglose = performance.now();
+      E.explotado = true; render(S);
+    }
+    return;
+  }
+  temporizadorSalida = setTimeout(() => {
+    if (E.explotado) { if (t) cerrarDesglose(t); E.explotado = false; render(S); }
+  }, CONFIG.tiempos.salidaHover);
 }
 
 /* =========================================================================
-   7. HTML 2 · PANELES DE DATOS
-   Regla: el panel solo muestra cifras del subconjunto consultado (tono o calle) y nunca
-   mezcla unidades: FRANJAS (módulo), FICHAS (observación) y PERSONAS (encuestas).
+   7. HTML 2 · PANELES DE DATOS (V8)
+   Sistema cromático de los niveles (igual en individual y comparación):
+     01 Tono       → identidad morada; resultados con el color de su categoría de dificultad.
+     02 Cuerpo     → identidad verde; cifras con el color de la categoría predominante.
+     03 Superficie → título negro; condiciones con pictogramas (dificultó / no dificultó).
+     04 Sensación  → identidad azul; «Favorables» en azul, «Desfavorables» en rojo.
+   Sin fechas, códigos ni metadatos. Franjas y personas nunca comparten cifras.
    ========================================================================= */
-const PENDIENTE = `<p class="pendiente">Datos pendientes de recopilación<small>Buenos Aires se muestra como simulación visual: su geometría solo demuestra el funcionamiento de la interfaz y no contiene resultados de campo.</small></p>`;
 const nombreSup = (c) => DATOS.superficie_categorias[c];
-const evidenciasDe = (ids) => DATOS.evidencias.filter((e) => e.unidades.some((u) => ids.includes(u)));
+const evidenciasDe = (t, ids) => t.evidencias.filter((e) => e.unidades.some((u) => ids.includes(u)));
 const esEncuesta = (e) => e.instrumento.startsWith("Encuesta");
-
-function agregadoSuperficie(ids) {
-  const fichas = {}, personas = {};
-  evidenciasDe(ids).filter((e) => !esEncuesta(e)).forEach((e) => e.superficie.forEach((c) => (fichas[c] = fichas[c] || new Set()).add(e.dup)));
-  const vs = DATOS.encuestas.vinculos.filter((v) => ids.includes(v.unidad));
-  const todas = new Set(vs.map((v) => v.persona));
-  vs.forEach((v) => v.superficie.forEach((c) => (personas[c] = personas[c] || new Set()).add(v.persona)));
-  const totalFichas = new Set(evidenciasDe(ids).filter((e) => !esEncuesta(e)).map((e) => e.dup)).size;
-  return { fichas, personas, N: todas.size, totalFichas };
-}
-function agregadoSensacion(ids) {
-  const cuenta = {};
-  const ev = evidenciasDe(ids).filter((e) => e.sensacion.length);
-  ev.forEach((e) => e.sensacion.forEach((s) => (cuenta[s] = cuenta[s] || new Set()).add(e.dup)));
-  const palabras = Object.entries(cuenta).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]));
-  return { palabras, ev };
-}
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const FACTORES = ["estado", "cruces", "ruido", "iluminacion", "descanso"];
+const ORDEN_OSCURO = ["dificil", "medio", "facil"];              // para cifras en empates: el más oscuro
+const colorTexto = (c) => `var(--${c}-texto)`;
+const nombreTerritorio = (t) => (t.id === "bp" ? "Barrio Puerto" : "el entorno de Plaza Lavalle");
+const catSpan = (c, texto = CONFIG.categorias[c].nombre.toLowerCase()) => `<span class="cat-${c}">${esc(texto)}</span>`;
 
+/* Barra de dos tonos: desfavorable (rojo) frente a favorable (azul) */
+function barraDoble(des, fav, etiqueta) {
+  const tot = des + fav || 1;
+  return `<span class="barra-doble" role="img" aria-label="${esc(etiqueta)}"><i class="des" style="width:${(des / tot * 100).toFixed(1)}%"></i><i class="fav" style="width:${(fav / tot * 100).toFixed(1)}%"></i></span>`;
+}
+const LEYENDA_DOBLE = `<p class="leyenda-doble"><span><i class="des"></i>dificultó</span><span><i class="fav"></i>no dificultó</span></p>`;
+
+/* Condiciones del entorno: respuestas de todas las encuestas del sector (no de una calle) */
+function aspectos(t, compacto = false) {
+  const f = t.encuestas.factores;
+  return `<div class="aspectos${compacto ? " compacto" : ""}">${FACTORES.map((c) => {
+    const si = f[c].si, no = f[c].n - f[c].si;
+    return `<div class="aspecto">${icono(c)}<div><b>${nombreSup(c)}</b>
+      ${barraDoble(si, no, `${si} respuestas indican que dificultó y ${no} que no dificultó`)}
+      ${compacto ? `<span class="asp-txt"><span class="des">${si} dificultó</span> · <span class="fav">${no} no</span></span>`
+                 : `<span class="asp-txt"><span class="des">${si} ${plural(si, "respuesta indica", "respuestas indican")} que dificultó el tránsito.</span>
+                    <span class="fav">${no} ${plural(no, "respuesta indica", "respuestas indican")} que no dificultó el tránsito.</span></span>`}</div></div>`;
+  }).join("")}</div>`;
+}
+/* Emociones del territorio agrupadas por valencia; el tamaño de la palabra indica cuánto se mencionó */
+function emocionesPorValencia(t) {
+  const V = DATOS.valencia_emociones, g = { favorable: [], desfavorable: [], ambivalente: [] };
+  Object.entries(t.encuestas.emociones).forEach(([p, n]) => {
+    const k = Object.keys(V).find((v) => V[v].includes(p)) || "ambivalente";
+    g[k].push([p, n]);
+  });
+  const suma = (l) => l.reduce((a, [, n]) => a + n, 0);
+  return { ...g, nFav: suma(g.favorable), nDes: suma(g.desfavorable) };
+}
+function palabras(lista, max = 4) {
+  if (!lista.length) return '<span class="sin">—</span>';
+  const tope = lista[0][1];
+  return lista.slice(0, max).map(([p, n]) => `<span class="palabra" style="--peso:${(.85 + .45 * n / tope).toFixed(2)}">${esc(mayus(p))}</span>`).join('<span class="sep"> · </span>');
+}
+/* V10 · Un solo conjunto ordenado de palabras, sin subtítulos: el color indica la valencia
+   (favorable = azul original, desfavorable = morado oscuro original, ambivalente = lila original).
+   El tamaño de cada palabra indica cuántas veces se mencionó. */
+function sensaciones(t, compacto = false) {
+  const e = emocionesPorValencia(t);
+  const n = compacto ? [3, 3, 2] : [6, 6, 4];
+  const todas = [["fav", e.favorable.slice(0, n[0]), "favorable"], ["des", e.desfavorable.slice(0, n[1]), "desfavorable"], ["amb", e.ambivalente.slice(0, n[2]), "ambivalente"]];
+  const tope = Math.max(1, ...todas.flatMap(([, l]) => l.map(([, v]) => v)));
+  const html = todas.flatMap(([c, l, nombre]) => l.map(([p, v]) =>
+    `<span class="palabra ${c}" title="Sensación ${nombre}" style="--peso:${(.85 + .45 * v / tope).toFixed(2)}">${esc(mayus(p))}</span>`)).join('<span class="sep"> · </span>');
+  return `${barraDoble(e.nDes, e.nFav, "Proporción de sensaciones desfavorables y favorables mencionadas")}
+    <p class="emo emo-conjunto">${html}</p>`;
+}
+/* Comentarios generales del territorio (reales, verificados y anonimizados), de ambos signos */
+const comentariosTer = (t, val) => (t.encuestas.comentarios || []).filter((c) => c.valencia === val);
+/* Una entrada de experiencia: sensación, comentario o ambos (si provienen del mismo registro) */
+function entrada({ valencia, sensacion = [], texto = "" }) {
+  return `<li class="exp ${valencia}">${sensacion.length ? `<span class="exp-sen">${esc(sensacion.map(mayus).join(" · "))}</span>` : ""}${texto ? `<span class="exp-txt">${esc(texto)}</span>` : ""}</li>`;
+}
+/* V10 · Máximo cuatro testimonios por categoría, sin controles «Ver más». Se priorizan entradas
+   variadas (sensaciones distintas; luego las restantes en su orden original). Los datos no se recortan. */
+function variados(l, max = 4) {
+  const usadas = new Set(), elegidos = [];
+  l.forEach((e) => { const clave = ((e.sensacion || [])[0] || e.texto || "").toLowerCase();
+    if (elegidos.length < max && !usadas.has(clave)) { usadas.add(clave); elegidos.push(e); } });
+  l.forEach((e) => { if (elegidos.length < max && !elegidos.includes(e)) elegidos.push(e); });
+  return l.filter((e) => elegidos.includes(e));
+}
+function grupoExperiencias(lista, titulo = true) {
+  const grupos = [["favorable", "Favorables"], ["desfavorable", "Desfavorables"], ["mixta", "Ambivalentes"]];
+  return grupos.map(([k, tit]) => {
+    const l = lista.filter((e) => e.valencia === k);
+    if (!l.length) return "";
+    return `<div class="exp-grupo ${k}">${titulo ? `<p class="emo-tit">${tit}</p>` : ""}<ul>${variados(l).map(entrada).join("")}</ul></div>`;
+  }).join("");
+}
+/* Distribución 1–5 de la valoración en encuestas (escala propia: no se traduce a colores) */
+function distribucion(enc) {
+  const d = enc.dificultad, max = Math.max(...Object.values(d.distribucion));
+  return `<span class="dist" role="img" aria-label="Valoraciones de 1 (muy fácil) a 5 (muy difícil): ${[1, 2, 3, 4, 5].map((k) => `${k}: ${d.distribucion[k]}`).join(", ")}">${
+    [1, 2, 3, 4, 5].map((k) => `<i style="--h:${(d.distribucion[k] / max).toFixed(3)}"><b>${k}</b></i>`).join("")}</span>`;
+}
+
+function columnaComparativa(t, nivel, tono) {
+  const cat = CONFIG.categorias[tono];
+  const ids = t.unidades.filter((u) => u.predominio.includes(tono)).map((u) => u.id);
+  const enc = t.encuestas;
+  if (nivel === "tono") {
+    const mix = t.unidades.filter((u) => ids.includes(u.id) && u.mixta);
+    return `<p class="cifra" style="color:${colorTexto(tono)}">${ids.length} de ${t.unidades.length}</p>
+      <p class="desc">calles o tramos presentan predominancia de ${catSpan(tono)}.</p>
+      ${mix.length ? `<p class="nota">${mix.length} ${plural(mix.length, "de ellos está empatado", "de ellos están empatados")} con otra categoría.</p>` : ""}
+      <p class="nota enc">${distribucion(enc)}<span>Valoración promedio en las encuestas: <b>${num(enc.dificultad.media)}</b> (1 = muy fácil · 5 = muy difícil)</span></p>`;
+  }
+  if (nivel === "cuerpo") {
+    const n = t.totales[cat.excel], tot = t.totales.general;
+    return `<p class="cifra" style="color:${colorTexto(tono)}">${n} de ${tot}</p><div class="barra-prop" role="img" aria-label="${n} de ${tot} franjas"><i style="width:${(n / tot * 100).toFixed(1)}%;background:${cat.css}"></i></div>
+      <p class="desc">franjas registradas corresponden a ${catSpan(tono)}.</p>
+      <p class="nota">El grosor de la capa verde representa las ${tot} franjas del territorio.</p>`;
+  }
+  if (nivel === "superficie") return aspectos(t, true);
+  const f = comentariosTer(t, "favorable")[0], d = comentariosTer(t, "desfavorable")[0];
+  return sensaciones(t, true) + `<ul class="exp-lista compacta">${[f && entrada(f), d && entrada(d)].filter(Boolean).join("")}</ul>`;
+}
 function panelComparativo(nivel, tono) {
   const d = CONFIG.niveles.find((n) => n.id === nivel);
   const cat = CONFIG.categorias[tono];
-  const ids = TER.bp.unidades.filter((u) => u.predominio.includes(tono)).map((u) => u.id);
-  let bp = "";
-  if (nivel === "tono") {
-    const mix = TER.bp.unidades.filter((u) => ids.includes(u.id) && u.mixta);
-    bp = `<p class="cifra">${ids.length} de ${TER.bp.unidades.length}</p>
-      <p class="desc">Calles o sectores presentan predominancia de ${cat.nombre.toLowerCase()}.</p>
-      <p class="nota">${mix.length ? `${mix.length} ${plural(mix.length, "de ellos presenta", "de ellos presentan")} predominancia mixta (${mix.map((u) => u.nombre).join(", ")}).` : "Ninguno presenta predominancia mixta."}</p>`;
-  } else if (nivel === "cuerpo") {
-    const n = DATOS.totales[cat.excel], tot = DATOS.totales.general;
-    bp = `<p class="cifra">${n} de ${tot}</p><div class="barra-prop" role="img" aria-label="${n} de ${tot} franjas"><i style="width:${(n / tot * 100).toFixed(1)}%;background:${cat.css}"></i></div>
-      <p class="desc">Franjas registradas en BP corresponden a ${cat.nombre.toLowerCase()}.</p>
-      <p class="nota">Una franja no equivale a una persona.</p>`;
-  } else if (nivel === "superficie") {
-    const a = agregadoSuperficie(ids);
-    const cats = Object.keys(DATOS.superficie_categorias)
-      .map((c) => [c, a.fichas[c]?.size || 0, a.personas[c]?.size || 0])
-      .filter(([, f, p]) => f || p).sort((x, y) => y[1] - x[1] || y[2] - x[2]).slice(0, 2);
-    bp = cats.length ? `<div class="cond-lista">${cats.map(([c, f, p]) => `<div class="cond">${icono(c)}<p><b>${nombreSup(c)}</b>
-        ${f} de ${a.totalFichas} ${plural(a.totalFichas, "ficha", "fichas")} de observación${a.N && p ? ` · ${p} de ${a.N} personas encuestadas` : ""}</p></div>`).join("")}</div>
-      <p class="nota">Registros localizados en calles con predominancia de ${cat.nombre.toLowerCase()}. Fichas y personas se cuentan por separado.</p>`
-      : `<p class="pendiente">Sin registros localizados<small>No hay fichas ni encuestas vinculables a calles con predominancia de ${cat.nombre.toLowerCase()}.</small></p>`;
-  } else {
-    const s = agregadoSensacion(ids);
-    const citas = s.ev.filter((e) => e.texto.startsWith("«")).slice(0, 2);
-    // Sin «top 3» arbitrario: en grande las repetidas (con frecuencia); debajo, las mencionadas una vez
-    const rep = s.palabras.filter(([, v]) => v.size > 1), unica = s.palabras.filter(([, v]) => v.size === 1).map(([p]) => p);
-    const grandes = (rep.length ? rep : s.palabras.slice(0, 3)).slice(0, 4);
-    const resto = unica.filter((p) => !grandes.some(([g]) => g === p));
-    bp = s.palabras.length ? `<p class="palabras">${grandes.map(([p, v]) => `${esc(mayus(p))}${v.size > 1 ? ` <small>(${v.size})</small>` : ""}`).join(" · ")}</p>
-      ${resto.length ? `<p class="nota">Una vez: ${esc(resto.slice(0, 7).join(", "))}${resto.length > 7 ? ` y ${resto.length - 7} más` : ""}.</p>` : ""}
-      <p class="citas">${citas.map((e) => esc(e.texto)).join(" ")}</p>
-      <p class="nota">${s.ev.length} ${plural(s.ev.length, "registro vinculado", "registros vinculados")} explícitamente a calles con predominancia de ${cat.nombre.toLowerCase()}; (n) = registros.</p>`
-      : `<p class="pendiente">Sin experiencias localizadas<small>Ningún registro vincula experiencias a calles con predominancia de ${cat.nombre.toLowerCase()}.</small></p>`;
-  }
-  return `<section><span class="etq etq-${nivel}">${d.num} ${d.nombre}</span><h2>${nivel === "tono" ? esc(cat.nombre) : esc(d.comp)}</h2>
-      ${nivel !== "tono" ? `<p class="nota">${esc(cat.nombre)}</p>` : ""}</section>
-    <section aria-label="Barrio Puerto"><span class="ter">BP</span>${bp}</section>
-    <section aria-label="Buenos Aires"><span class="ter">BA</span>${PENDIENTE}</section>`;
+  const titulo = nivel === "tono" ? `<h2 style="color:${colorTexto(tono)}">${esc(cat.nombre)}</h2>` : `<h2 class="h2-${nivel}">${esc(d.comp)}</h2>`;
+  const sub = nivel === "superficie" ? `<p class="nota">Condiciones evaluadas en cada sector</p>${LEYENDA_DOBLE}`
+            : nivel === "sensacion" ? `<p class="nota">Cómo se sienten las personas</p>`
+            : nivel === "cuerpo" ? `<p class="nota">${catSpan(tono, cat.nombre)}</p>` : "";
+  return `<section><span class="etq etq-${nivel}">${d.num} ${d.nombre}</span>${titulo}${sub}</section>
+    <section aria-label="Barrio Puerto"><span class="ter"><b>B</b>arrio <b>P</b>uerto</span>${columnaComparativa(TER.bp, nivel, tono)}</section>
+    <section aria-label="Buenos Aires, entorno de Plaza Lavalle"><span class="ter"><b>B</b>uenos <b>A</b>ires</span>${columnaComparativa(TER.ba, nivel, tono)}</section>`;
 }
 
-const INSTRUMENTO_CORTO = {
-  "Ficha de observación: recorrido de un usuario": "Ficha de recorrido",
-  "Ficha de observación: condiciones físicas y sensoriales": "Ficha de condiciones físicas y sensoriales",
-  "Ficha antigua: dimensión física": "Ficha antigua (dimensión física)",
-  "Ficha antigua: dimensión sensorial": "Ficha antigua (dimensión sensorial)",
-  "Encuesta de percepción": "Encuesta"
-};
-function fuenteDe(e) {
-  const partes = [INSTRUMENTO_CORTO[e.instrumento] || e.instrumento, e.fecha && e.fecha.split("-").reverse().join("-"), e.alcance + (e.lugar ? `: ${e.lugar}` : ""), e.naturaleza, e.id];
-  return partes.filter(Boolean).map(esc).join(" · ");
-}
 function panelIndividual(t, u, nivel) {
   const d = CONFIG.niveles.find((n) => n.id === nivel);
-  let h = `<span class="etq etq-${nivel}">${d.num} ${d.nombre}</span><h2>${esc(d.ind)}</h2>`;
-  if (t.simulado) {
-    return h + `<p class="destacado">Franja demostrativa</p>${PENDIENTE}`;
-  }
+  let h = `<span class="etq etq-${nivel}">${d.num} ${d.nombre}</span><h2 class="h2-${nivel}">${esc(d.ind)}</h2><p class="calle-sel">${esc(u.nombre)}</p>`;
+  const empate = u.mixta ? `Empate entre ${catSpan(u.p1)} y ${catSpan(u.p2)}` : "";
   if (nivel === "tono") {
-    const titulo = u.mixta ? `Coincidencia ${CONFIG.categorias[u.p1].corto}-${CONFIG.categorias[u.p2].corto}`
-                           : `Predominio de ${CONFIG.categorias[u.p1].nombre.toLowerCase()}`;
+    const titulo = u.mixta ? empate : `Predominio de ${catSpan(u.p1)}`;
     h += `<p class="destacado">${titulo}</p>
-      <div class="franja-mixta" role="img" aria-label="${titulo}">${(u.mixta ? [u.p1, u.p2] : [u.p1]).map((c) => `<i style="background:${CONFIG.categorias[c].css}"></i>`).join("")}</div>
-      <p>El tono resume la/las categoría/s de dificultad con mayor frecuencia.</p>
-      <p class="bloque"><small>${esc(u.nombre)}: ${u.total} franjas del módulo.${u.mixta ? " Las categorías empatadas conservan sus dos colores." : ""}</small></p>
+      <div class="franja-mixta" role="img" aria-label="${u.mixta ? "Empate de categorías" : CONFIG.categorias[u.p1].nombre}">${(u.mixta ? [u.p1, u.p2] : [u.p1]).map((c) => `<i style="background:${CONFIG.categorias[c].css}"></i>`).join("")}</div>
+      <p>El tono resume la categoría de dificultad más frecuente en esta calle.${u.mixta ? " Aquí dos categorías aparecen en igual medida, por eso conserva ambos colores." : ""}</p>
       <ul class="leyenda-panel">${CONFIG.ordenTonos.map((c) => `<li><span class="muestra" style="background:${CONFIG.categorias[c].css}"></span>${CONFIG.categorias[c].nombre}</li>`).join("")}</ul>`;
   } else if (nivel === "cuerpo") {
-    h += `<p class="destacado">${u.total} franjas registradas</p>` +
+    const oscuro = ORDEN_OSCURO.find((c) => u.predominio.includes(c));
+    h += `<p class="destacado" style="color:${colorTexto(oscuro)}">${u.total} ${plural(u.total, "franja registrada", "franjas registradas")}</p>
+      <p class="sub-dato">${u.mixta ? empate : `Predominio de ${catSpan(u.p1)}`}</p>` +
       CONFIG.ordenTonos.map((c) => `<div class="fila-barra" style="--color:${CONFIG.categorias[c].css}"><div><span>${CONFIG.categorias[c].nombre}</span><span>${u.conteo[c]} de ${u.total}</span></div>
         <div class="barra-prop"><i style="width:${(u.conteo[c] / u.total * 100).toFixed(1)}%"></i></div></div>`).join("") +
-      `<p class="bloque"><small>Cada franja es una valoración ubicada sobre el módulo durante ${u.tandas.length} ${plural(u.tandas.length, "tanda", "tandas")} de registro. Las franjas no equivalen a personas.</small></p>`;
+      `<p class="bloque"><small>El grosor de la capa verde crece con la cantidad de franjas registradas en esta calle. Cada franja es una valoración puesta sobre el módulo; no equivale a una persona.</small></p>`;
   } else if (nivel === "superficie") {
-    const a = agregadoSuperficie([u.id]);
-    const ev = evidenciasDe([u.id]).filter((e) => e.superficie.length);
-    h += Object.entries(DATOS.superficie_categorias).map(([c, nombre]) => {
-      const f = a.fichas[c]?.size || 0, p = a.personas[c]?.size || 0;
-      const lineas = [];
-      if (f) lineas.push(`<span>${f} ${plural(f, "ficha", "fichas")} de observación</span>`);
-      if (p) lineas.push(`<span>${p} de ${a.N} personas encuestadas</span>`);
-      return `<div class="cond-ind">${icono(c)}<p><b>${nombre}</b>${lineas.length ? lineas.join("") : '<span class="no">Sin registros vinculados</span>'}</p></div>`;
-    }).join("") +
-      `<details class="bloque"><summary>Registros vinculados (${ev.length})</summary>${ev.map((e) => `<p class="evidencia">${esc(e.texto)}<span class="fuente">${fuenteDe(e)}</span></p>`).join("")}</details>
-      <p class="contexto">Fichas: registros de observación que localizan la condición en esta calle. ${a.N ? `Personas: de ${a.N} ${plural(a.N, "persona encuestada vinculada", "personas encuestadas vinculadas")} a esta calle (la ${plural(a.N, "indicó", "indicaron")} como su único lugar de mayor dificultad o la ${plural(a.N, "nombró", "nombraron")} explícitamente), cuántas consideraron ese aspecto influyente en la dificultad de tránsito.` : "Ninguna encuesta se vincula de forma verificable a esta calle."} Fichas y personas no se suman.</p>`;
+    const m = u.menciones;
+    // Tercer bloque: solo observaciones del equipo (fichas). Los testimonios pasan a Sensación.
+    const obs = evidenciasDe(t, [u.id]).filter((e) => !esEncuesta(e) && (e.superficie.length || e.valencia === "favorable"));
+    const lineasMenc = [];
+    if (m.menor) lineasMenc.push(`<p class="menc fav"><b>${m.menor}</b> ${plural(m.menor, "persona señaló", "personas señalaron")} esta calle entre los lugares <b>más fáciles</b> de transitar.</p>`);
+    if (m.mayor) lineasMenc.push(`<p class="menc des"><b>${m.mayor}</b> ${plural(m.mayor, "persona la señaló", "personas la señalaron")} entre los lugares <b>más difíciles</b> de transitar.</p>`);
+    h += `<h3 class="sub">Esta calle en las encuestas</h3>` +
+      (lineasMenc.length ? barraDoble(m.mayor, m.menor, `${m.menor} menciones como fácil y ${m.mayor} como difícil`) + lineasMenc.join("")
+                         : `<p class="par">Nadie la nombró como lugar fácil o difícil de transitar.</p>`) +
+      `<h3 class="sub">Condiciones evaluadas en el sector</h3><p class="aviso">Respuestas sobre el recorrido en general, no solo sobre esta calle.</p>${LEYENDA_DOBLE}${aspectos(t)}` +
+      (obs.length ? `<h3 class="sub sec">Otros datos observados</h3><ul class="obs">${obs.slice(0, 3).map((e) => `<li class="${e.valencia}">${esc(e.texto)}</li>`).join("")}</ul>` : "");   // V10: sin «Ver más»
   } else {
-    const ev = evidenciasDe([u.id]).filter((e) => e.sensacion.length);
-    h += ev.map((e) => `<div class="experiencia">${icono(e.naturaleza.startsWith("declar") ? "persona" : "ojo")}<p><strong>${esc(e.sensacion.map(mayus).join(" · "))}</strong> — ${esc(e.texto)}<span class="fuente">${fuenteDe(e)}</span></p></div>`).join("");
-    const top = Object.entries(DATOS.encuestas.emociones_territorio).slice(0, 5).map(([k, v]) => `${k} (${v})`).join(", ");
-    h += `<p class="contexto"><b>Contexto del territorio, no atribuido a esta calle:</b> en ${DATOS.encuestas.personas_60_o_mas} encuestas a personas de 60 años o más, las emociones más mencionadas fueron ${top}.</p>`;
+    // Experiencias de esta calle: registros con sensación y testimonios de personas que la nombran
+    const regs = evidenciasDe(t, [u.id]).filter((e) => e.sensacion.length || esEncuesta(e));
+    const ter = (t.encuestas.comentarios || []);
+    h += `<h3 class="sub">Cómo se sienten en ${nombreTerritorio(t)}</h3>${sensaciones(t)}
+      <p class="aviso">Sensaciones expresadas en las encuestas del sector.</p>
+      <h3 class="sub">Experiencias y comentarios</h3>` +
+      (regs.length ? `<p class="sub-dato">En esta calle</p>${grupoExperiencias(regs.map((e) => ({ valencia: e.valencia, sensacion: e.sensacion, texto: e.texto })))}`
+                   : `<p class="par">No hay experiencias referidas específicamente a esta calle.</p>`) +
+      `<p class="sub-dato">En el sector</p>${grupoExperiencias(ter.slice().sort((a, b) => (a.valencia > b.valencia ? -1 : 1)).filter((c, i, l) => l.filter((x) => x.valencia === c.valencia).indexOf(c) < 3))}`;
   }
   return h;
 }
@@ -796,22 +1084,22 @@ async function iniciarVisualizacion() {
   enlazarEventos();
   try {
     DATOS = await cargarJSON("datos-publicos", "TRAMAS_DATOS");
-    const sim = await cargarJSON("simulacion-buenos-aires", "TRAMAS_SIMULACION");
-    if (!sim.no_es_dato_empirico) throw new Error("La simulación debe estar rotulada como no empírica.");
-    prepararTerritorio(TER.bp, DATOS.unidades, DATOS.franjas);
-    prepararTerritorio(TER.ba, sim.unidades, sim.franjas);
+    prepararTerritorio(TER.bp, DATOS.territorios.bp);
+    prepararTerritorio(TER.ba, DATOS.territorios.ba);
   } catch (err) {
-    $("#estado-anuncio").classList.remove("solo-lector");
-    $("#estado-anuncio").className = "indicacion";
-    $("#estado-anuncio").style.cssText = "position:absolute;left:2rem;top:2rem;max-width:40rem";
-    $("#estado-anuncio").textContent = "No se pudieron cargar los datos. Abre el proyecto con un servidor local (por ejemplo, Live Server en Visual Studio Code).";
+    const a = $("#estado-anuncio");
+    a.className = "indicacion";
+    a.style.cssText = "position:absolute;left:2rem;top:2rem;max-width:40rem";
+    a.textContent = "No se pudieron cargar los datos. Abre el proyecto con un servidor local (por ejemplo, Live Server en Visual Studio Code).";
     console.error(err);
     return;
   }
   construirTrama(TER.bp);
   construirTrama(TER.ba);
+  // visualizacion.html#territorios abre directamente la selección de territorios
+  if (location.hash === "#territorios") S = { ...S, vista: "separadas" };
   render();
-  window.TRAMAS = { get estado() { return { ...S, ...E }; }, ir, atras, aSeleccion, TER, CONFIG };   // ayuda para pruebas
+  window.TRAMAS = { get estado() { return { ...S, ...E }; }, ir, atras, aSeleccion, explotar, TER, CONFIG };   // ayuda para pruebas
 }
 
 document.addEventListener("DOMContentLoaded", () => {

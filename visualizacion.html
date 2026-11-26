@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Visualización interactiva de las tramas del tránsito de personas mayores: superponer, separar, comparar territorios y desplegar capas de datos por calle.">
+  <meta name="description" content="Visualización interactiva de las tramas del tránsito de personas mayores en Barrio Puerto (Valparaíso) y el entorno de Plaza Lavalle (Buenos Aires): superponer, separar, comparar territorios y desplegar capas de datos por calle.">
   <title>Tramas del tránsito | Explorar tramas</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,15 +14,16 @@
 </head>
 <body class="viz" data-pagina="viz" data-vista="superpuestas">
   <header class="barra">
-    <a href="index.html#portada">Tramas del tránsito</a>
+    <!-- En HTML 2 el título regresa a la selección de territorios (el script lo intercepta; sin JS, abre esa vista por el hash) -->
+    <a href="visualizacion.html#territorios" id="titulo-viz" title="Volver a la selección de territorios">Tramas del tránsito</a>
     <div class="barra-der">
-      <span>Estudio de movilidad - Adultos mayores</span>
+      <a href="index.html#portada" id="inicio-estudio" title="Volver al inicio del estudio">Estudio de movilidad - Adultos mayores</a>
     </div>
   </header>
 
   <main id="viz">
     <h1 class="solo-lector">Explorar las tramas del tránsito</h1>
-    <p class="solo-lector" id="estado-anuncio" aria-live="polite"></p>
+    <p class="solo-lector" id="estado-anuncio" aria-live="polite" tabindex="-1"></p>
 
     <!-- Escena: las dos tramas son los MISMOS objetos en todos los estados; solo se transforman -->
     <div class="escena" id="escena">
@@ -31,12 +32,12 @@
     </div>
 
     <!-- A · Tramas superpuestas (wireframe HTML 2, lámina 1) -->
-    <ul class="ui leyenda" id="leyenda" aria-label="Leyenda de tonos">
+    <ul class="ui leyenda" id="leyenda" aria-label="Tramas superpuestas y leyenda de tonos">
+      <li class="leyenda-titulo"><h2>Tramas superpuestas</h2><p>Dos territorios, una trama construida a partir de sus experiencias de tránsito.</p></li>
       <li><span class="muestra" style="background:var(--dificil)"></span>Tránsito difícil</li>
       <li><span class="muestra" style="background:var(--medio)"></span>Tránsito medio</li>
       <li><span class="muestra" style="background:var(--facil)"></span>Tránsito fácil</li>
       <li class="nota-paleta">La paleta se aleja del semáforo para evitar lecturas absolutas. Los tonos y sus superposiciones permiten representar matices y coincidencias entre distintas experiencias del tránsito.</li>
-      <li class="nota-sim">Buenos Aires: simulación visual, sin datos de campo.</li>
     </ul>
     <button class="ui boton" type="button" id="separar">Separar territorios</button>
 
@@ -48,8 +49,8 @@
     </div>
 
     <!-- C–E · Comparación (láminas 3–9) -->
-    <p class="ui rotulo-territorio" id="rot-bp"><b>B</b>arrio <b>P</b>uerto</p>
-    <p class="ui rotulo-territorio" id="rot-ba"><b>B</b>uenos <b>A</b>ires<small>Simulación visual</small></p>
+    <p class="ui rotulo-territorio" id="rot-bp"><b>B</b>arrio <b>P</b>uerto<small>Valparaíso</small></p>
+    <p class="ui rotulo-territorio" id="rot-ba"><b>B</b>uenos <b>A</b>ires<small>Entorno de Plaza Lavalle</small></p>
     <div class="ui tonos" id="tonos" role="group" aria-label="Filtrar ambas tramas por tono">
       <button class="tono-btn" type="button" data-tono="dificil" aria-pressed="false"><span class="muestra" style="background:var(--dificil)"></span>Visualizar<br>tránsito difícil</button>
       <button class="tono-btn" type="button" data-tono="medio" aria-pressed="false"><span class="muestra" style="background:var(--medio)"></span>Visualizar<br>tránsito medio</button>
@@ -59,17 +60,14 @@
     <section class="ui panel-comp" id="panel-comp" aria-live="polite" aria-label="Datos comparativos del nivel seleccionado"></section>
 
     <!-- F–H · Exploración individual (láminas 11–18) -->
-    <div class="ui territorio-titulo" id="titulo-ter"><div><h2 id="titulo-nombre">Barrio Puerto</h2><p id="titulo-lugar">Valparaíso, Chile.</p><p class="nota-sim" id="titulo-sim" hidden>Simulación visual. Datos pendientes de recopilación.</p></div></div>
+    <div class="ui territorio-titulo" id="titulo-ter"><div><h2 id="titulo-nombre">Barrio Puerto</h2><p id="titulo-lugar">Valparaíso, Chile.</p></div></div>
     <p class="ui indicacion" id="indicacion-ind">Pasa el cursor sobre las franjas para ver desglose de capas</p>
     <button class="ui boton" type="button" id="ver-datos">Ver datos recopilados</button>
     <aside class="ui panel-ind" id="panel-ind" aria-live="polite" aria-label="Datos de la calle seleccionada" tabindex="-1"></aside>
 
-    <!-- Flechas: lila = selección de territorios · azul = estado anterior -->
+    <!-- Flecha única: estado inmediatamente anterior (el regreso general es el título de la barra) -->
     <nav class="ui flechas" aria-label="Navegación de la visualización">
-      <button class="flecha lila" type="button" id="flecha-lila" aria-label="Volver a la selección de territorios" hidden>
-        <svg viewBox="0 0 80 50" aria-hidden="true"><path d="M74 25H8M28 5 8 25l20 20"/></svg>
-      </button>
-      <button class="flecha azul" type="button" id="flecha-azul" aria-label="Volver al estado anterior">
+      <button class="flecha azul" type="button" id="flecha" aria-label="Volver al estado anterior">
         <svg viewBox="0 0 80 50" aria-hidden="true"><path d="M74 25H8M28 5 8 25l20 20"/></svg>
       </button>
     </nav>
