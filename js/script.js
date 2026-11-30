@@ -1,6 +1,6 @@
 "use strict";
 /* =========================================================================
-   TRAMAS DEL TRÁNSITO · script único para index.html y visualizacion.html (V10)
+   TRAMAS DEL TRÁNSITO · script único para index.html y visualizacion.html (V12)
    Clase 7: JavaScript externo; variables, funciones, objetos, querySelector,
    manejo del DOM y eventos (addEventListener).
    Organización:
@@ -41,7 +41,7 @@ const CONFIG = {
              // 900–1 000 ms. Apertura completa ≈ 13 × 320 + 1 000 ≈ 5,2 s. Cierre en orden inverso, 170 ms
              // entre tandas, solo para las tandas que alcanzaron a subir.
              desglose: { capa: 320, sube: 900, subePorCapa: 8, capaCierre: 170, baja: 720,
-                         margenSuperior: .1, saltoMin: .032, saltoMax: .07 } },
+                         margenSuperior: .1, saltoMin: .016, saltoMax: .07 } },   // V12: mínimo menor para respetar el título
   geometria: {
     saltoTanda: .032,          // despliegue por tandas: separación entre capas (fracción del ancho W)
     // V8: sin desplazamientos por franja. Todas las franjas de una calle coinciden exactamente con su eje.
@@ -50,6 +50,31 @@ const CONFIG = {
     //   individual:  grosor de la capa         = 0,055·W × (franjas de la unidad / máximo de todas las unidades)
     cuerpoComp: .07, cuerpoInd: .055
   },
+  // V11 · Trama total (solo vistas introductorias; ver variacionTrama). Valores de síntesis gráfica.
+  // Construcción al entrar: las franjas aparecen por tanda (T01 → T14), 120 ms entre tandas.
+  trama: { carriles: [-26, 0, 26], opacidad: [.42, .52], pasoTanda: 120, azarTanda: 0, crecer: 760, interfaz: 1500,
+    // V13 · Composición de las vistas introductorias (valores en % del territorio a lo largo del eje).
+    // Superpuesta (lámina 7): franjas que sobresalen a los lados y extremos desalineados.
+    // Solo un 40 % de los grupos atraviesa toda la cuadrícula (antes, todos): el centro se despeja.
+    superpuesta: { desalineada: .28, sobresale: .34, parcial: .26, extremos: [-7, -3, 0, 4, 9, 15], saliente: [9, 15, 24],
+                   largoPieza: [.3, .42, .56], largoParcial: [.28, .38, .5], margen: [0, .05], minimo: .2 },
+    // Separada (lámina 8): la misma idea, más sutil y sin salir del recuadro de cada territorio.
+    separada:    { desalineada: .38, sobresale: .2, parcial: .18, extremos: [-6, -3, 0, 2, 5], saliente: [4, 7],
+                   largoPieza: [.5, .66], largoParcial: [.46, .62], margen: [0, .04], minimo: .3 },
+    // Límites (en % del territorio) medidos a 1920 × 1080 sobre la interfaz de la lámina 7: barra superior
+    // (las verticales suben hasta −3 %), recuadro y botón a la derecha (horizontales hasta 101,5 %), flecha
+    // abajo a la izquierda (las horizontales bajo 88 % no salen por la izquierda; margen para pantallas de
+    // 720 px de alto, donde la flecha es proporcionalmente mayor). En «separadas» (lámina 8) las
+    // franjas pueden salir por el lado EXTERIOR de cada territorio (Barrio Puerto a la izquierda, Buenos
+    // Aires a la derecha), pero no por el lado interior: entre ambos queda siempre un espacio libre
+    // (≥ 2,4 vw a 1920 px, también con la ampliación del hover).
+    limites: { sup: { h: [-9, 101.5], v: [-3, 102], hFlecha: [2, 101.5], yFlecha: 88 },
+               sep: { bp: { h: [-8, 99], v: [-4, 101] }, ba: { h: [1, 108], v: [-4, 101] } } } },
+  // V11 · Previsualización de niveles: margen antes de volver a la leyenda o a la selección al retirar el
+  // cursor (evita parpadeos al pasar por el espacio entre dos niveles de la pila).
+  graciaNivel: 220,
+  // V11 · Ampliación al pasar sobre una trama en la selección de territorios
+  zoomSeleccion: 1.055,
   // Rótulos de orientación (solo representación visual: no son unidades de datos ni controles).
   // [texto, eje, posición del eje (%), punto a lo largo de la franja (%)].
   // Regla común: horizontales cerca de su inicio izquierdo; verticales sobre su tramo central.
@@ -67,13 +92,37 @@ const CONFIG = {
 /* ---------- 2. UTILIDADES ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const movimientoReducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* V11 · Movimiento reducido. Se respeta siempre la preferencia del sistema (en Windows: Configuración →
+   Accesibilidad → Efectos visuales → «Efectos de animación»). Solo para VERIFICAR el proyecto, la
+   dirección puede llevar ?movimiento=completo (muestra las animaciones aunque el sistema pida reducirlas)
+   o ?movimiento=reducido (simula la preferencia). La elección dura la pestaña (sessionStorage) y se
+   refleja como clase en <html>; nunca se activa por sí sola. */
+const MOVIMIENTO = (() => {
+  // también como ancla (#movimiento-completo, #movimiento-reducido, #movimiento-sistema), útil cuando
+  // la dirección no admite parámetros (por ejemplo, una vista previa alojada)
+  const ancla = /^#movimiento-(completo|reducido|sistema)$/.exec(location.hash);
+  let m = ancla ? ancla[1] : new URLSearchParams(location.search).get("movimiento");
+  try {
+    if (m === "completo" || m === "reducido") sessionStorage.setItem("tramas-movimiento", m);
+    else if (m === "sistema") { sessionStorage.removeItem("tramas-movimiento"); m = null; }
+    else m = sessionStorage.getItem("tramas-movimiento");
+  } catch (e) { /* almacenamiento no disponible: solo vale la dirección actual */ }
+  if (m === "completo") document.documentElement.classList.add("movimiento-completo");
+  if (m === "reducido") document.documentElement.classList.add("movimiento-reducido");
+  return m;
+})();
+const movimientoReducido = () => MOVIMIENTO === "reducido" ||
+  (MOVIMIENTO !== "completo" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+/* Puntero con hover real: ratón o lápiz (en equipos Windows con pantalla táctil o lápiz, pointerType
+   puede ser «pen»; antes solo se aceptaba «mouse» y esas previsualizaciones no se activaban). */
+const conPuntero = (e) => e.pointerType !== "touch";
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 const num = (x, d = 2) => Number(x).toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
 function aplicarTiempos() {
   const r = document.documentElement.style;
   ["separar", "inclinar", "elevar", "replegar", "franja", "panel", "resalte", "desplegar", "plegar"].forEach((k) => r.setProperty(`--t-${k}`, CONFIG.tiempos[k] + "ms"));
+  r.setProperty("--zoom-sel", CONFIG.zoomSeleccion);
 }
 /* Pseudoaleatorio determinista: la misma trama en cada visita */
 function semilla(texto) { let h = 2166136261; for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
@@ -110,37 +159,72 @@ const trazo = (p, cerrar) => "M" + p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixe
 /* =========================================================================
    3. HTML 1 · El estudio (cinco láminas)
    ========================================================================= */
-/* Tejido estático de la portada: grilla muestreada del wireframe (columnas × filas). Sin animación. */
-const TEJIDO = {
-  columnas: [102, 114, 114, 115, 114, 115, 114, 115, 114, 114, 115, 114, 115, 114, 114, 115, 102],
-  tiposColumna: "ABCCDCBDCBADBCCBC",
-  filas: [109, 114, 115, 116, 97, 97, 114, 90, 115, 113],
-  tiposFila: [1, 2, 3, 2, 0, 0, 1, 0, 3, 2],
-  colores: [ // fila → A B C D
-    ["#d4e5e8", "#d8d1e0", "#c3b2c6", "#f1f6f7"],
-    ["#c3cbd8", "#c7b9d1", "#b29bb8", "#d8d1e0"],
-    ["#c1dadf", "#c4c6d7", "#b0a7bc", "#d4e5e8"],
-    ["#b5b7c7", "#b8a4bf", "#a488a7", "#c3b2c6"]
-  ]
+/* Portada: construcción progresiva de la trama (wireframe último, láminas 1–3).
+   V12 · La composición final reproduce la lámina 3, medida a 1920 × 1080: siete franjas verticales
+   (anchos ≈ 202 px) y cuatro horizontales (≈ 200 px), todas con 80 % de opacidad; los encuentros
+   cromáticos surgen de su superposición. Las tres horizontales inferiores sostienen título, subtítulo
+   y «Ver estudio». Formato: [eje, posición %, grosor %, inicio %, fin %, tono, opacidad, origen].
+   El orden de la lista es el orden de aparición. Es una composición gráfica: no representa datos. */
+const PORTADA = {
+  franjas: [
+    ["v", 0, 10.52, 0, 100, "dificil", .8, "inicio"],
+    ["v", 42.08, 10.52, 0, 100, "dificil", .8, "fin"],
+    ["h", 27.87, 18.7, 0, 100, "facil", .8, "fin"],       // banda del título
+    ["v", 73.96, 10.52, 0, 100, "facil", .8, "inicio"],
+    ["v", 16.82, 10.47, 0, 100, "facil", .8, "fin"],
+    ["h", 74.9, 18.8, 0, 100, "dificil", .8, "inicio"],   // banda de «Ver estudio»
+    ["v", 55.78, 10.52, 0, 100, "medio", .8, "inicio"],
+    ["h", 0, 18.24, 0, 100, "medio", .8, "fin"],
+    ["v", 29.69, 10.52, 0, 100, "medio", .8, "fin"],
+    ["h", 50.83, 18.71, 0, 100, "medio", .8, "inicio"],   // banda del subtítulo
+    ["v", 89.01, 10.52, 0, 100, "facil", .8, "fin"]
+  ],
+  // Tiempos (ms): las franjas empiezan a lo largo de «inicios»; cada una tarda «crecer».
+  // La aceleración (<1) hace que la acumulación se densifique hacia el final.
+  // Construcción completa ≈ 2 300 + 950 = 3,25 s; breve pausa; textos desde 3,55 s (≈ 4,9 s en total).
+  inicios: 2300, crecer: 950, aceleracion: .85, titulo: 3550, subtitulo: 3850, boton: 4150, texto: 750
 };
 function tejerPortada(el) {
-  el.style.gridTemplateColumns = TEJIDO.columnas.map((c) => c + "fr").join(" ");
-  el.style.gridTemplateRows = TEJIDO.filas.map((f) => f + "fr").join(" ");
-  const frag = document.createDocumentFragment();
-  TEJIDO.tiposFila.forEach((tf) => {
-    [...TEJIDO.tiposColumna].forEach((tc) => {
-      const i = document.createElement("i");
-      i.style.background = TEJIDO.colores[tf]["ABCD".indexOf(tc)];
-      frag.append(i);
-    });
+  const P = PORTADA, n = P.franjas.length, frag = document.createDocumentFragment();
+  P.franjas.forEach(([eje, pos, g, a, b, tono, op, origen], i) => {
+    const f = document.createElement("i");
+    f.className = "fp " + eje + " desde-" + origen;
+    f.style.cssText = eje === "h" ? `top:${pos}%;height:${g}%;left:${a}%;width:${b - a}%` : `left:${pos}%;width:${g}%;top:${a}%;height:${b - a}%`;
+    f.style.setProperty("--color", `var(--${tono})`);
+    f.style.setProperty("--op", op);
+    f.style.setProperty("--ret", Math.round(P.inicios * Math.pow(i / (n - 1), P.aceleracion)) + "ms");
+    frag.append(f);
   });
   el.append(frag);
+  const r = el.closest(".portada").style;
+  r.setProperty("--crecer", P.crecer + "ms");
+  ["titulo", "subtitulo", "boton", "texto"].forEach((k) => r.setProperty("--p-" + k, P[k] + "ms"));
+}
+/* V12 · Aviso de movimiento reducido (portada). Si el sistema operativo pide reducir el movimiento
+   (en Windows: «Efectos de animación» desactivado), la portada lo dice y ofrece ver las animaciones
+   en esta pestaña; si ya se activaron, ofrece volver a la preferencia del sistema. */
+function avisoMovimiento() {
+  const p = $("#aviso-movimiento"), sistema = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!p || !sistema || MOVIMIENTO === "reducido") return;
+  const url = (m) => location.pathname + "?movimiento=" + m + "#portada";
+  p.innerHTML = MOVIMIENTO === "completo"
+    ? `Animaciones activadas en esta pestaña aunque tu sistema pide reducir el movimiento. <a href="${url("sistema")}">Volver a la preferencia del sistema</a>`
+    : `Tu sistema pide reducir el movimiento: las animaciones se muestran simplificadas. <a href="${url("completo")}">Ver con animaciones</a>`;
+  p.hidden = false;
 }
 function iniciarEstudio() {
   // Cinco momentos: la lámina «contexto» (¿Cómo y por qué…?) va entre «territorios» e «instrumentos»
   const LAMINAS = ["portada", "pregunta", "territorios", "contexto", "instrumentos"];
   let actual = 0;
   tejerPortada($(".tejido"));
+  // La construcción no bloquea: un clic en la portada (o el foco de teclado en «Ver estudio»)
+  // completa la composición al instante; «Ver estudio» funciona en cualquier momento.
+  const portada = $("#portada");
+  const completar = () => portada.classList.add("completa");
+  portada.addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) completar(); });
+  portada.addEventListener("focusin", completar);
+  setTimeout(completar, PORTADA.boton + PORTADA.texto + 200);
+  avisoMovimiento();
   const mostrar = (i, enfocar = true) => {
     actual = Math.max(0, Math.min(LAMINAS.length - 1, i));
     const id = LAMINAS[actual];
@@ -182,6 +266,7 @@ function iniciarEstudio() {
    4. HTML 2 · DATOS (data/datos-publicos.json, generado por tools/procesar_datos.py)
    ========================================================================= */
 const TER = { bp: { id: "bp" }, ba: { id: "ba" } };
+const TER_NOMBRES = { bp: "Barrio Puerto", ba: "Buenos Aires" };
 let DATOS = null;
 
 /* Carga: JSON por fetch (servidor local o publicación estática). Si se abre con doble clic (file://)
@@ -223,6 +308,62 @@ function prepararTerritorio(t, d) {
    5. HTML 2 · CONSTRUCCIÓN DE LAS TRAMAS
    ========================================================================= */
 const grosorDe = (t, u) => (u.eje === "h" ? t.geo.grosorH : t.geo.grosorV);
+/* V11 · Síntesis gráfica de la trama total (vistas «superpuestas» y «separadas», láminas 7 y 8).
+   Cada franja física se dibuja (ninguna se omite) como un registro translúcido; su color es el de su
+   propia valoración. Una variación determinista (misma semilla en cada visita) desplaza ligeramente
+   cada franja a lo largo y a lo ancho de su eje y modifica su largo; algunas quedan parciales.
+   El grosor no cambia. La densidad de color resultante crece con la cantidad de franjas de cada calle.
+   Esta variación solo existe en esas dos vistas introductorias: en la comparación y en la vista
+   individual todas las franjas vuelven a coincidir exactamente con su eje (datos sin alterar). */
+function variacionTrama(el, clave, tanda, n, geo) {
+  // Bordes nítidos: la variación toma pocos valores discretos y se comparte por calle, tanda y tono
+  // (las franjas de un mismo grupo coinciden y su color se intensifica).
+  const V = CONFIG.trama, r = semilla(clave), elegir = (l) => l[Math.floor(r() * l.length)];
+  // V13 · Se conservan las tiradas de V12 en el mismo orden: el sentido de crecimiento, el carril y la
+  // OPACIDAD de cada franja son idénticos a V12 (la irregularidad nueva no proviene de la transparencia).
+  r(); r();                                   // V12: franja parcial y largo (reemplazados por componerFranja)
+  const desdeFin = r() < .5;                  // extremo desde el que crece en la construcción
+  r();                                        // V12: corrimiento (reemplazado por componerFranja)
+  const carril = elegir(V.carriles), opacidad = elegir(V.opacidad);
+  r();                                        // V12: azar del retardo de construcción (0)
+  // V13 · Posición y largo finales: lámina 7 (superpuesta) y lámina 8 (separada, más sutil)
+  const aplicar = (sufijo, [t0, t1]) => {
+    const L = geo.b - geo.a, jl = (t1 - t0) / L, ja = desdeFin ? (t1 - geo.b) / L : (t0 - geo.a) / L;
+    el.style.setProperty(`--${sufijo}ja`, (ja * 100).toFixed(2) + "%");                       // a lo largo (% del largo)
+    el.style.setProperty(`--${sufijo}jl`, jl.toFixed(4));                                       // largo relativo
+  };
+  aplicar("t", componerFranja(geo, semilla(clave + "|superpuesta"), V.superpuesta, geo.limSup));
+  aplicar("s", componerFranja(geo, semilla(clave + "|separada"), V.separada, geo.limSep));
+  el.style.setProperty("--tjp", carril + "%");                                                 // a lo ancho (% del grosor)
+  // Opacidad del grupo (calle + tanda + tono), repartida entre sus n franjas coincidentes: 1 − (1 − A)^(1/n)
+  el.style.setProperty("--ta", (1 - Math.pow(1 - opacidad, 1 / Math.max(1, n))).toFixed(3));
+  if (desdeFin) el.classList.add("desde-fin");
+  if (tanda % 2 === 0) el.classList.add("sobre");   // tejido: las verticales de tandas alternas pasan por encima
+  el.style.setProperty("--ret-cons", Math.round(tanda * V.pasoTanda) + "ms");
+}
+/* V13 · Composición diseñada de una franja (determinista: la misma en cada visita). Devuelve su tramo
+   final [inicio, fin] en % del territorio, a lo largo de su eje. Cuatro tipos, como en la lámina 7:
+     · desalineada: los dos extremos se corren hacia fuera o hacia dentro (valores discretos);
+     · sobresale:   pieza anclada en un extremo de la calle que se prolonga fuera de la cuadrícula;
+     · parcial:     pieza dentro de la cuadrícula, junto a un extremo (no en el centro);
+     · completa:    coincide con su calle.
+   El tramo se recorta a los límites [lim0, lim1] (zonas libres de la interfaz o del otro territorio). */
+function componerFranja({ a, b }, rnd, P, [lim0, lim1]) {
+  const L = b - a, x = rnd(), pick = (l) => l[Math.floor(rnd() * l.length)];
+  let t0 = a, t1 = b;
+  if (x < P.desalineada) {
+    t0 = a - pick(P.extremos); t1 = b + pick(P.extremos);
+  } else if (x < P.desalineada + P.sobresale) {
+    const largo = pick(P.largoPieza) * L, saliente = pick(P.saliente);
+    if (rnd() < .5) { t0 = a - saliente; t1 = t0 + largo; } else { t1 = b + saliente; t0 = t1 - largo; }
+  } else if (x < P.desalineada + P.sobresale + P.parcial) {
+    const largo = pick(P.largoParcial) * L, margen = pick(P.margen) * L;
+    if (rnd() < .5) { t0 = a + margen; t1 = t0 + largo; } else { t1 = b - margen; t0 = t1 - largo; }
+  }
+  t0 = Math.max(lim0, t0); t1 = Math.min(lim1, t1);
+  if (t1 - t0 < P.minimo * L) { const c = Math.min(lim1 - P.minimo * L / 2, Math.max(lim0 + P.minimo * L / 2, (t0 + t1) / 2)); t0 = c - P.minimo * L / 2; t1 = c + P.minimo * L / 2; }
+  return [t0, t1];
+}
 function construirTrama(t) {
   const cont = $("#t-" + t.id);
   cont.innerHTML = "";
@@ -269,6 +410,8 @@ function construirTrama(t) {
     if (ua !== ub) return t.unidades.indexOf(ua) - t.unidades.indexOf(ub);
     return Number(ua.predominio.includes(a.cat)) - Number(ub.predominio.includes(b.cat));
   });
+  const grupos = {};   // franjas coincidentes en la trama total (misma calle, tanda y tono)
+  t.franjas.forEach((f) => { const k = `${f.unidad}|${f.tanda}|${f.cat}`; grupos[k] = (grupos[k] || 0) + f.n; });
   const frag = document.createDocumentFragment();
   orden.forEach((f) => {
     const u = t.porId[f.unidad];
@@ -294,6 +437,9 @@ function construirTrama(t) {
       const frente = (100 - (u.eje === "h" ? u.pos : 50)) * CONFIG.tiempos.retardoFrente;
       el.style.setProperty("--retardo", Math.round(ti * CONFIG.tiempos.retardoTanda + frente) + "ms");
       el.style.setProperty("--retardo-pliegue", Math.round((tandas.length - 1 - ti) * CONFIG.tiempos.retardoPliegue + (100 - frente) * .4) + "ms");
+      const Lm = CONFIG.trama.limites, bajo = u.eje === "h" && u.pos + g / 2 > Lm.sup.yFlecha;
+      variacionTrama(el, `${t.id}|${u.id}|${f.tanda}|${f.cat}`, ti, grupos[`${u.id}|${f.tanda}|${f.cat}`],
+        { a, b, limSup: bajo ? Lm.sup.hFlecha : Lm.sup[u.eje], limSep: Lm.sep[t.id][u.eje] });
       frag.append(el);
     }
   });
@@ -373,8 +519,14 @@ function calcularSalto(t) {
   const ter = $("#t-" + t.id), D = CONFIG.tiempos.desglose;
   const [s0, s100] = $$(".sonda", ter).map((e) => e.getBoundingClientRect().top);
   const porPx = (s0 - s100) / 100;                                       // px de pantalla por px de elevación
-  const tope = $(".barra").getBoundingClientRect().bottom + innerHeight * D.margenSuperior;
+  let tope = $(".barra").getBoundingClientRect().bottom + innerHeight * D.margenSuperior;
   const arriba = $(".reticula", ter).getBoundingClientRect().top;
+  // V11 · Si el recuadro de información queda sobre la trama (celular), las tandas no suben detrás de él
+  const p = $("#panel-ind").getBoundingClientRect(), r = $(".reticula", ter).getBoundingClientRect();
+  if (p.height && p.bottom < arriba && p.left < r.right && p.right > r.left) tope = Math.max(tope, p.bottom + 12);
+  // V12 · tampoco suben sobre el título del territorio (lámina 17: nombre grande arriba a la izquierda)
+  const ti = $("#titulo-ter").getBoundingClientRect();
+  if (ti.height && ti.left < r.right && ti.right > r.left) tope = Math.max(tope, ti.bottom + 12);
   const W = ter.offsetWidth;
   if (!(porPx > 0) || !W) return;
   const salto = Math.max(W * D.saltoMin, Math.min(W * D.saltoMax, (arriba - tope) / porPx / t.nTandas));
@@ -500,9 +652,26 @@ function textoPredominio(u) {
 }
 const etiquetaZona = (u) => `${u.nombre}: ${textoPredominio(u)}, ${u.total} ${plural(u.total, "franja", "franjas")}`;
 
-/* Pila de niveles sobre la calle seleccionada (2, 3 o 4 según la evidencia).
-   Todas las capas comparten la misma huella (el rectángulo de la calle) y la misma lógica de
-   elevación en ambos territorios: solo cambia el grosor de Cuerpo, que responde al dato. */
+/* V11 · Niveles con información específica de una calle o tramo (regla única para pila y panel):
+     Tono y Cuerpo: siempre (provienen de las franjas de la propia calle).
+     Superficie: la calle fue nombrada en las encuestas como lugar de mayor o menor dificultad, o existe
+                 al menos un registro de condiciones (ficha o comentario) vinculado explícitamente a ella.
+     Sensación:  existe al menos un registro con sensaciones vinculado explícitamente a ella.
+   Los resultados generales del territorio NO cuentan: no describen una calle en particular. */
+const registrosCalle = (t, u) => t.evidencias.filter((e) => e.unidades.includes(u.id));
+function nivelesConDatos(t, u) {
+  const regs = registrosCalle(t, u), m = u.menciones || { mayor: 0, menor: 0 };
+  return {
+    tono: u.total > 0,
+    cuerpo: u.total > 0,
+    superficie: m.mayor + m.menor > 0 || regs.some((e) => e.superficie.length),
+    sensacion: regs.some((e) => e.sensacion.length)
+  };
+}
+/* Pila de niveles sobre la calle seleccionada. V11: siempre cuatro niveles; los que no tienen
+   información específica se dibujan en gris claro con borde discontinuo (.sin-datos), distinto del
+   gris oscuro texturado propio de Superficie. Todas las capas comparten la misma huella y la misma
+   lógica de elevación en ambos territorios: solo cambia el grosor de Cuerpo, que responde al dato. */
 function construirPila(t, u) {
   const estira = $(`#t-${t.id} .estira`);
   const pila = document.createElement("div");
@@ -511,12 +680,14 @@ function construirPila(t, u) {
   const maxU = Math.max(...TER.bp.unidades.map((x) => x.total), ...TER.ba.unidades.map((x) => x.total));
   const grosor = Math.max(.004, CONFIG.geometria.cuerpoInd * u.total / maxU);
   const orden = ["sensacion", "superficie", "cuerpo", "tono"];
-  orden.filter((n) => u.capas.includes(n)).forEach((n, i) => {
+  const con = nivelesConDatos(t, u);
+  orden.forEach((n, i) => {
     const d = CONFIG.niveles.find((x) => x.id === n);
     const el = document.createElement("div");
-    el.className = `nivel nivel-${n} ${u.eje}`; el.dataset.capa = n;
+    el.className = `nivel nivel-${n} ${u.eje}` + (con[n] ? "" : " sin-datos"); el.dataset.capa = n;
     el.setAttribute("role", "button"); el.tabIndex = 0;
-    el.setAttribute("aria-label", `Nivel ${d.num} ${d.nombre} de ${u.nombre}`);
+    el.setAttribute("aria-pressed", "false");
+    el.setAttribute("aria-label", `Nivel ${d.num} ${d.nombre} de ${u.nombre}` + (con[n] ? "" : ": sin información específica"));
     el.style.setProperty("--retardo", i * 80 + "ms");
     if (n === "tono") { el.style.setProperty("--p1", CONFIG.categorias[u.p1].css); el.style.setProperty("--p2", CONFIG.categorias[u.p2].css); }
     if (n === "cuerpo" || n === "superficie") el.innerHTML = '<i class="cara cara-a"></i><i class="cara cara-b"></i><i class="cara cara-c"></i><i class="cara cara-d"></i>';
@@ -553,15 +724,15 @@ function normalizar(s) {
   if (n.vista !== "calle") n.unidad = null;
   if (n.vista === "calle" && !n.unidad) n.vista = "datos";
   if (!["capas", "calle"].includes(n.vista)) n.nivel = null;
-  if (n.vista === "calle" && n.nivel) {
-    const u = TER[n.territorio].porId[n.unidad];
-    if (!u.capas.includes(n.nivel)) n.nivel = null;
-  }
+  // V11: los cuatro niveles son seleccionables en toda calle (los grises muestran un estado informativo)
+  if (n.nivel && !CONFIG.niveles.some((x) => x.id === n.nivel)) n.nivel = null;
   return n;
 }
 let temporizadorDesde = null, temporizadorSalto = null;
 function ir(cambios) {
   clearTimeout(temporizadorCapas);
+  clearTimeout(temporizadorNivel);
+  terminarConstruccion();
   const antes = S;
   // V10 · «Separar territorios»: animación continua desde la posición superpuesta (ver separarTerritorios)
   const separando = antes.vista === "superpuestas" && cambios.vista === "separadas" && !movimientoReducido();
@@ -685,6 +856,10 @@ function render(antes = {}) {
   }
   b.toggleAttribute("data-hay-activa", S.vista === "datos" && !!E.unidadPrevia);
   $$(".tono-btn").forEach((x) => x.setAttribute("aria-pressed", String(S.tono === x.dataset.tono)));
+  // V11 · Nivel seleccionado (persistente) frente a previsualizado: aria-pressed y clase .fijo
+  $$(".nivel, .plano").forEach((x) => { const fijo = S.nivel === x.dataset.capa; x.classList.toggle("fijo", fijo);
+    if (x.classList.contains("nivel") || S.vista === "capas") x.setAttribute("aria-pressed", String(fijo)); });
+  if (S.vista !== "separadas") delete b.dataset.sobre;
 
   actualizarPila(antes);
   if (S.vista === "individual" && (antes.vista !== "individual" || antes.territorio !== S.territorio)) {
@@ -697,22 +872,30 @@ function render(antes = {}) {
     const t = TER[S.territorio];
     $("#titulo-nombre").textContent = t.nombre;
     $("#titulo-lugar").textContent = t.lugar;
-    const tactil = matchMedia("(hover: none)").matches;
-    $("#indicacion-ind").textContent = S.vista === "individual"
-      ? (tactil ? "Toca la trama para ver el desglose de capas" : "Pasa el cursor sobre las franjas para ver desglose de capas")
-      : S.vista === "datos" ? "Selecciona una franja para desplegar sus niveles de datos"
-      : "Selecciona un nivel para desplegar sus respectivos datos";
   }
   $("#flecha").setAttribute("aria-label", S.vista === "superpuestas" ? "Volver al estudio" : "Volver al estado anterior");
 
-  // Paneles: se regeneran solo si cambia su contenido (antes se reescribían en cada hover de nivel)
-  const pc = $("#panel-comp"), claveComp = S.vista === "capas" && S.nivel ? `${S.nivel}|${S.tono}` : "";
-  if (pc.dataset.clave !== claveComp) { pc.innerHTML = claveComp ? panelComparativo(S.nivel, S.tono) : ""; pc.dataset.clave = claveComp; }
+  // V11 · Paneles: el recuadro existe en toda la vista; su contenido depende de (vista, nivel visible,
+  // modo). Se regenera solo cuando esa clave cambia (no en cada movimiento del cursor).
+  const modo = !nv ? "leyenda" : nv === S.nivel ? "fijo" : "previo";
+  const pc = $("#panel-comp"), claveComp = S.vista === "capas" ? `${nv}|${S.tono}|${modo}|${S.nivel}` : "";
+  if (pc.dataset.clave !== claveComp) {
+    pc.innerHTML = !claveComp ? "" : nv ? panelComparativo(nv, S.tono, modo) : leyendaComparativa();
+    pc.classList.toggle("con-leyenda", S.vista === "capas" && !nv);
+    pc.dataset.clave = claveComp;
+  }
   const pi = $("#panel-ind");
-  const clave = `${S.territorio}|${S.unidad}|${S.nivel}`;
+  const clave = VISTAS_INDIVIDUAL.includes(S.vista) ? `${S.vista}|${S.territorio}|${S.unidad}|${nv}|${modo}|${S.nivel}` : "";
   if (pi.dataset.clave !== clave) {
-    pi.innerHTML = S.vista === "calle" && S.nivel ? panelIndividual(TER[S.territorio], TER[S.territorio].porId[S.unidad], S.nivel) : "";
-    pi.scrollTop = 0; pi.dataset.clave = clave;
+    const t = TER[S.territorio];
+    pi.innerHTML = !clave ? "" : S.vista === "individual" ? panelDesglose()
+      : S.vista === "datos" ? leyendaNiveles(t, null)
+      : nv ? panelIndividual(t, t.porId[S.unidad], nv, modo) : leyendaNiveles(t, t.porId[S.unidad]);
+    pi.dataset.panel = !clave ? "" : S.vista === "individual" ? "desglose" : nv ? "nivel" : "leyenda";
+    pi.dataset.nivelPanel = S.vista === "calle" && nv ? nv : "";
+    if (pi.dataset.vistaPrev !== S.vista + S.unidad || modo !== "previo") pi.scrollTop = 0;
+    pi.dataset.vistaPrev = S.vista + S.unidad;
+    pi.dataset.clave = clave;
   }
   anunciar(antes);
 }
@@ -732,11 +915,11 @@ function actualizarPila(antes) {
 }
 const ANUNCIOS = {
   superpuestas: "Tramas superpuestas de Barrio Puerto y del entorno de Plaza Lavalle.",
-  separadas: "Territorios separados. Elige visualizar Barrio Puerto, Buenos Aires o comparar territorios.",
+  separadas: "Territorios separados. Selecciona la trama de Barrio Puerto o de Buenos Aires para visualizarla, o compara territorios.",
   comparar: "Comparación: ambas tramas inclinadas. Elige un tono para filtrar.",
-  capas: "Capas desplegadas. Selecciona un nivel: Tono, Cuerpo, Superficie o Sensación.",
-  individual: "Trama individual en perspectiva.",
-  datos: "Datos recopilados: selecciona una franja.",
+  capas: "Capas desplegadas. El recuadro muestra la leyenda de los cuatro niveles: Tono, Cuerpo, Superficie y Sensación.",
+  individual: "Trama individual en perspectiva. Al desplegarla se separan sus tandas de recopilación.",
+  datos: "Datos recopilados: selecciona una franja. El recuadro explica los cuatro niveles.",
   calle: "Niveles de datos desplegados sobre la calle seleccionada."
 };
 function anunciar(antes) {
@@ -762,12 +945,57 @@ function fijarTono(t) {
   temporizadorCapas = setTimeout(() => { if (S.vista === "comparar" && S.tono === t) ir({ vista: "capas" }); },
     movimientoReducido() ? 250 : CONFIG.tiempos.autoCapas);
 }
-function previsualizarNivel(n) { if (["capas", "calle"].includes(S.vista)) { E.nivelPrevio = n; render(S); } }
+/* V11 · Niveles: previsualización inmediata (hover o foco) y selección persistente (clic, toque, Enter).
+   Al retirar el cursor se recupera el nivel seleccionado o, si no hay, la leyenda inicial; ese regreso
+   espera CONFIG.graciaNivel ms y se cancela si el cursor entra en otro nivel (sin parpadeos). */
+let temporizadorNivel = null;
+function previsualizarNivel(n) {
+  if (!["capas", "calle"].includes(S.vista)) return;
+  clearTimeout(temporizadorNivel);
+  const aplicar = () => { if (E.nivelPrevio !== n) { E.nivelPrevio = n; render(S); } };
+  if (n) aplicar(); else temporizadorNivel = setTimeout(aplicar, CONFIG.graciaNivel);
+}
+function fijarNivel(n) {
+  if (!["capas", "calle"].includes(S.vista)) return;
+  clearTimeout(temporizadorNivel);
+  E.nivelPrevio = null;
+  ir({ nivel: n });
+}
+
+/* V11 · Construcción de la trama total al entrar en HTML 2 (por tandas). No bloquea: cualquier
+   navegación la termina al instante. */
+let temporizadorConstruccion = null;
+function iniciarConstruccion() {
+  if (movimientoReducido() || S.vista !== "superpuestas") return;
+  const V = CONFIG.trama;
+  document.body.style.setProperty("--crecer-trama", V.crecer + "ms");
+  document.body.style.setProperty("--retardo-interfaz", V.interfaz + "ms");
+  document.body.classList.add("construyendo");
+  temporizadorConstruccion = setTimeout(terminarConstruccion, 13 * V.pasoTanda + V.azarTanda + V.crecer + 900);
+}
+function terminarConstruccion() {
+  clearTimeout(temporizadorConstruccion);
+  document.body.classList.remove("construyendo");
+}
+
+/* V11 · Selección de territorios: la trama es el control. Hover o foco amplían ligeramente la trama,
+   muestran «Visualizar …» y atenúan la otra; clic o toque abren la vista individual. */
+function sobreTerritorio(k) {
+  if (S.vista !== "separadas" || document.body.hasAttribute("data-desde-superpuestas")) k = null;
+  if (k) document.body.dataset.sobre = k; else delete document.body.dataset.sobre;
+}
 
 function enlazarEventos() {
   $("#separar").addEventListener("click", () => ir({ vista: "separadas" }));
-  $("#ver-bp").addEventListener("click", () => ir({ vista: "individual", territorio: "bp" }));
-  $("#ver-ba").addEventListener("click", () => ir({ vista: "individual", territorio: "ba" }));
+  $$(".selector-ter").forEach((btn) => {
+    const k = btn.dataset.t;
+    btn.setAttribute("aria-label", `Visualizar ${TER_NOMBRES[k]}`);
+    btn.addEventListener("pointerenter", (e) => { if (conPuntero(e)) sobreTerritorio(k); });
+    btn.addEventListener("pointerleave", (e) => { if (conPuntero(e)) sobreTerritorio(null); });
+    btn.addEventListener("focus", () => sobreTerritorio(k));
+    btn.addEventListener("blur", () => sobreTerritorio(null));
+    btn.addEventListener("click", () => { sobreTerritorio(null); ir({ vista: "individual", territorio: k }); });
+  });
   $("#comparar").addEventListener("click", () => ir({ vista: "comparar" }));
   $("#ver-datos").addEventListener("click", () => ir({ vista: "datos" }));
   $("#flecha").addEventListener("click", atras);
@@ -780,8 +1008,8 @@ function enlazarEventos() {
 
   $$(".tono-btn").forEach((btn) => {
     const t = btn.dataset.tono;
-    btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") previsualizarTono(t); });
-    btn.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") previsualizarTono(null); });
+    btn.addEventListener("pointerenter", (e) => { if (conPuntero(e)) previsualizarTono(t); });
+    btn.addEventListener("pointerleave", (e) => { if (conPuntero(e)) previsualizarTono(null); });
     btn.addEventListener("focus", () => previsualizarTono(t));
     btn.addEventListener("blur", () => previsualizarTono(null));
     btn.addEventListener("click", () => fijarTono(t));
@@ -789,9 +1017,9 @@ function enlazarEventos() {
 
   const escena = $("#escena");
   const nivelDe = (e) => e.target.closest?.("[data-capa]");
-  escena.addEventListener("pointerover", (e) => { const n = nivelDe(e); if (n && e.pointerType === "mouse") previsualizarNivel(n.dataset.capa); });
+  escena.addEventListener("pointerover", (e) => { const n = nivelDe(e); if (n && conPuntero(e)) previsualizarNivel(n.dataset.capa); });
   escena.addEventListener("pointerout", (e) => {
-    const n = nivelDe(e); if (!n || e.pointerType !== "mouse") return;
+    const n = nivelDe(e); if (!n || !conPuntero(e)) return;
     const destino = e.relatedTarget?.closest?.("[data-capa]");
     if (!destino) previsualizarNivel(null);
   });
@@ -807,7 +1035,7 @@ function enlazarEventos() {
   });
   escena.addEventListener("click", (e) => {
     const n = nivelDe(e);
-    if (n && ["capas", "calle"].includes(S.vista)) { E.nivelPrevio = null; return ir({ nivel: n.dataset.capa }); }
+    if (n && ["capas", "calle"].includes(S.vista)) return fijarNivel(n.dataset.capa);
     const z = e.target.closest(".zona");
     if (z && ["datos", "calle"].includes(S.vista)) {
       // se selecciona la franja que el usuario ve resaltada (en un cruce, la que venía recorriendo)
@@ -815,7 +1043,7 @@ function enlazarEventos() {
       const u = bajo ? elegirZona(bajo, S.vista === "datos" ? E.unidadPrevia : null) || z.dataset.u : z.dataset.u;
       return ir({ vista: "calle", unidad: u, nivel: S.nivel });
     }
-    if (e.target.classList.contains("toque") && e.pointerType !== "mouse") explotar(!E.explotado);
+    if (e.target.classList.contains("toque") && !["mouse", "pen"].includes(e.pointerType)) explotar(!E.explotado);   // toque o Enter
   });
   escena.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[role=button]")) { e.preventDefault(); e.target.click(); }
@@ -825,7 +1053,7 @@ function enlazarEventos() {
   // en los cruces y, al pasar por un hueco, el resaltado espera un instante antes de apagarse.
   let cuadro = 0, ultimo = null;
   escena.addEventListener("pointermove", (e) => {
-    if (S.vista !== "datos" || e.pointerType !== "mouse") return;
+    if (S.vista !== "datos" || !conPuntero(e)) return;
     ultimo = [e.clientX, e.clientY];
     if (cuadro) return;
     cuadro = requestAnimationFrame(() => {
@@ -841,11 +1069,11 @@ function enlazarEventos() {
   // Desglose por tandas (vista individual): zona estable + retardo de salida, sin parpadeo
   $$(".territorio").forEach((ter) => {
     ter.addEventListener("pointerover", (e) => {
-      if (S.vista !== "individual" || e.pointerType !== "mouse" || !e.target.classList.contains("toque")) return;
+      if (S.vista !== "individual" || !conPuntero(e) || !e.target.classList.contains("toque")) return;
       explotar(true);
     });
     ter.addEventListener("pointerout", (e) => {
-      if (S.vista !== "individual" || e.pointerType !== "mouse") return;
+      if (S.vista !== "individual" || !conPuntero(e)) return;
       if (e.relatedTarget?.classList?.contains("toque")) return;
       explotar(false);
     });
@@ -914,21 +1142,21 @@ function explotar(si) {
    Sin fechas, códigos ni metadatos. Franjas y personas nunca comparten cifras.
    ========================================================================= */
 const nombreSup = (c) => DATOS.superficie_categorias[c];
-const evidenciasDe = (t, ids) => t.evidencias.filter((e) => e.unidades.some((u) => ids.includes(u)));
-const esEncuesta = (e) => e.instrumento.startsWith("Encuesta");
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const FACTORES = ["estado", "cruces", "ruido", "iluminacion", "descanso"];
 const ORDEN_OSCURO = ["dificil", "medio", "facil"];              // para cifras en empates: el más oscuro
 const colorTexto = (c) => `var(--${c}-texto)`;
-const nombreTerritorio = (t) => (t.id === "bp" ? "Barrio Puerto" : "el entorno de Plaza Lavalle");
 const catSpan = (c, texto = CONFIG.categorias[c].nombre.toLowerCase()) => `<span class="cat-${c}">${esc(texto)}</span>`;
 
-/* Barra de dos tonos: desfavorable (rojo) frente a favorable (azul) */
+/* Barra de dos tonos: desfavorable (morado oscuro) frente a favorable (azul) */
 function barraDoble(des, fav, etiqueta) {
   const tot = des + fav || 1;
   return `<span class="barra-doble" role="img" aria-label="${esc(etiqueta)}"><i class="des" style="width:${(des / tot * 100).toFixed(1)}%"></i><i class="fav" style="width:${(fav / tot * 100).toFixed(1)}%"></i></span>`;
 }
-const LEYENDA_DOBLE = `<p class="leyenda-doble"><span><i class="des"></i>dificultó</span><span><i class="fav"></i>no dificultó</span></p>`;
+// V14 · Redacción de la leyenda: «Sí dificultó» / «No dificultó» (comparación y vistas individuales)
+const LEYENDA_DOBLE = `<p class="leyenda-doble"><span><i class="des"></i>Sí dificultó</span><span><i class="fav"></i>No dificultó</span></p>`;
+// V14 · Clave de color de las sensaciones del sector (colores originales: azul, morado oscuro, lila)
+const LEYENDA_VALENCIA = `<p class="leyenda-doble leyenda-valencia"><span><i class="fav"></i>Favorables</span><span><i class="des"></i>Desfavorables</span><span><i class="amb"></i>Ambivalentes</span></p>`;
 
 /* Condiciones del entorno: respuestas de todas las encuestas del sector (no de una calle) */
 function aspectos(t, compacto = false) {
@@ -937,7 +1165,7 @@ function aspectos(t, compacto = false) {
     const si = f[c].si, no = f[c].n - f[c].si;
     return `<div class="aspecto">${icono(c)}<div><b>${nombreSup(c)}</b>
       ${barraDoble(si, no, `${si} respuestas indican que dificultó y ${no} que no dificultó`)}
-      ${compacto ? `<span class="asp-txt"><span class="des">${si} dificultó</span> · <span class="fav">${no} no</span></span>`
+      ${compacto ? `<span class="asp-txt"><span class="des">${si} sí dificultó</span> · <span class="fav">${no} no dificultó</span></span>`
                  : `<span class="asp-txt"><span class="des">${si} ${plural(si, "respuesta indica", "respuestas indican")} que dificultó el tránsito.</span>
                     <span class="fav">${no} ${plural(no, "respuesta indica", "respuestas indican")} que no dificultó el tránsito.</span></span>`}</div></div>`;
   }).join("")}</div>`;
@@ -1021,21 +1249,122 @@ function columnaComparativa(t, nivel, tono) {
   const f = comentariosTer(t, "favorable")[0], d = comentariosTer(t, "desfavorable")[0];
   return sensaciones(t, true) + `<ul class="exp-lista compacta">${[f && entrada(f), d && entrada(d)].filter(Boolean).join("")}</ul>`;
 }
-function panelComparativo(nivel, tono) {
+/* V11 · Textos explicativos (redacción entregada por la autora; no modificar sin su revisión) */
+const TEXTOS = {
+  desglose: {
+    titulo: "Una trama construida desde distintas experiencias",
+    parrafo: "Cada trama se construye a partir de sucesivas tandas de recopilación, en las que participaron generalmente entre tres y cuatro personas. Al desplegarlas, podemos observar cómo distintas respuestas se superponen, coinciden y se diferencian, dando forma a la percepción del tránsito en cada territorio."
+  },
+  niveles: {
+    titulo: "Cuatro formas de observar el tránsito",
+    intro: "Cada franja reúne distintas dimensiones de información. Explora los niveles para descubrir qué dificultad predomina, cuántas franjas se registraron, qué condiciones influyen en el recorrido y cómo lo experimentan las personas.",
+    items: {
+      tono: ["Tonalidad predominante", "Muestra qué nivel de dificultad predomina en las respuestas de una calle o sector."],
+      cuerpo: ["Volumen de franjas", "Representa la cantidad de franjas registradas y cómo se distribuyen entre los distintos niveles de dificultad."],
+      superficie: ["Condiciones del entorno", "Presenta las condiciones del entorno que las personas identificaron como facilitadoras o como dificultades para transitar."],
+      sensacion: ["Experiencias mencionadas", "Reúne las emociones, percepciones y experiencias expresadas por las personas durante sus recorridos."]
+    },
+    grisTitulo: "Sobre los niveles grises",
+    gris: "Los niveles grises indican que no se dispone de información específica vinculada a esa calle o tramo. Esto no significa que no existan condiciones o experiencias asociadas al lugar, sino que no fueron identificadas de manera particular en las respuestas recopiladas.",
+    sinDatos: "No se registraron respuestas específicas vinculadas a esta calle o tramo para este nivel."
+  },
+  comparacion: "Observa cómo una misma dimensión del tránsito se manifiesta de forma diferente en ambos territorios."
+};
+const instruccionDesglose = () => (matchMedia("(hover: none)").matches
+  ? "Toca la trama para ver el desglose de capas" : "Pasa el cursor sobre las franjas para ver el desglose de capas");
+
+/* Vista individual, antes de «Ver datos recopilados»: explica el desglose por TANDAS (T01, T02…),
+   que no debe confundirse con los cuatro niveles. El texto queda fijo durante la animación. */
+function panelDesglose() {
+  return `<p class="panel-instruccion">${esc(instruccionDesglose())}</p>
+    <h2 class="h2-desglose">${esc(TEXTOS.desglose.titulo)}</h2><p class="par">${esc(TEXTOS.desglose.parrafo)}</p>`;
+}
+/* Estado inicial del recuadro de niveles (vista «datos» y calle sin nivel visible). Con una calle,
+   cada nivel sin información específica se marca en gris en la propia leyenda. */
+function leyendaNiveles(t, u) {
+  const L = TEXTOS.niveles, con = u ? nivelesConDatos(t, u) : null;
+  const instr = !u ? "Selecciona una franja para desplegar sus niveles de datos"
+    : matchMedia("(hover: none)").matches ? "Toca un nivel para ver y mantener su información" : "Pasa el cursor sobre un nivel para ver su información; haz clic para mantenerla";
+  return `<p class="panel-instruccion">${esc(instr)}</p>
+    ${u ? `<p class="calle-sel">${esc(u.nombre)}</p>` : ""}
+    <h2>${esc(L.titulo)}</h2><p class="par">${esc(L.intro)}</p>
+    <ul class="leyenda-niveles">${CONFIG.niveles.map((n) => {
+      const gris = con && !con[n.id];
+      return `<li class="ln ln-${n.id}${gris ? " gris" : ""}"><span class="muestra-nivel" aria-hidden="true"></span><div>
+        <p class="ln-tit"><span class="etq etq-${n.id}">${n.num} ${n.nombre.toUpperCase()}</span> — ${esc(L.items[n.id][0])}</p>
+        <p class="ln-txt">${esc(L.items[n.id][1])}</p>${gris ? `<p class="ln-gris">Sin información específica en esta calle o tramo.</p>` : ""}</div></li>`;
+    }).join("")}</ul>
+    <div class="nota-gris"><p class="ln-tit"><span class="muestra-nivel gris" aria-hidden="true"></span>${esc(L.grisTitulo)}</p><p>${esc(L.gris)}</p></div>`;
+}
+/* Estado inicial del recuadro comparativo (lámina 11): instrucción contextual breve + leyenda */
+function leyendaComparativa() {
+  const L = TEXTOS.niveles;
+  const instr = matchMedia("(hover: none)").matches ? "Toca un nivel para ver sus datos." : "Pasa el cursor o haz clic sobre un nivel.";
+  // V12 · Lámina 11: etiqueta e instrucción a la izquierda (el título largo queda en la vista individual)
+  return `<h2 class="etq lc-cabecera">Niveles de información</h2><section class="lc-intro">
+      <p class="nota">${esc(TEXTOS.comparacion)}</p><p class="nota instr">${esc(instr)}</p></section>` +
+    CONFIG.niveles.map((n) => `<section class="ln ln-${n.id}"><span class="muestra-nivel" aria-hidden="true"></span>
+      <p class="ln-tit"><span class="etq etq-${n.id}">${n.num} ${n.nombre.toUpperCase()}</span></p><p class="ln-txt">${esc(L.items[n.id][0])}</p></section>`).join("");
+}
+const estadoNivel = (modo) => (modo === "previo"
+  ? `<p class="estado-nivel previo">Vista previa${matchMedia("(hover: none)").matches ? "" : " · clic o Enter para mantenerla"}</p>`
+  : `<p class="estado-nivel fijo">Nivel seleccionado</p>`);
+
+function panelComparativo(nivel, tono, modo = "fijo") {
   const d = CONFIG.niveles.find((n) => n.id === nivel);
   const cat = CONFIG.categorias[tono];
   const titulo = nivel === "tono" ? `<h2 style="color:${colorTexto(tono)}">${esc(cat.nombre)}</h2>` : `<h2 class="h2-${nivel}">${esc(d.comp)}</h2>`;
-  const sub = nivel === "superficie" ? `<p class="nota">Condiciones evaluadas en cada sector</p>${LEYENDA_DOBLE}`
-            : nivel === "sensacion" ? `<p class="nota">Cómo se sienten las personas</p>`
+  // V11: Superficie y Sensación de la comparación son resultados generales de cada territorio (encuestas)
+  const sub = nivel === "superficie" ? `<p class="nota">Resultados generales de cada sector (encuestas)</p>${LEYENDA_DOBLE}`
+            : nivel === "sensacion" ? `<p class="nota">Cómo se sienten las personas · resultados generales de cada territorio</p>`
             : nivel === "cuerpo" ? `<p class="nota">${catSpan(tono, cat.nombre)}</p>` : "";
-  return `<section><span class="etq etq-${nivel}">${d.num} ${d.nombre}</span>${titulo}${sub}</section>
-    <section aria-label="Barrio Puerto"><span class="ter"><b>B</b>arrio <b>P</b>uerto</span>${columnaComparativa(TER.bp, nivel, tono)}</section>
-    <section aria-label="Buenos Aires, entorno de Plaza Lavalle"><span class="ter"><b>B</b>uenos <b>A</b>ires</span>${columnaComparativa(TER.ba, nivel, tono)}</section>`;
+  return `<section>${estadoNivel(modo)}<span class="etq etq-${nivel}">${d.num} ${d.nombre}</span>${titulo}${sub}</section>
+    <section aria-label="Barrio Puerto"><span class="ter">Barrio Puerto</span>${columnaComparativa(TER.bp, nivel, tono)}</section>
+    <section aria-label="Buenos Aires, entorno de Plaza Lavalle"><span class="ter">Buenos Aires</span>${columnaComparativa(TER.ba, nivel, tono)}</section>`;
 }
 
-function panelIndividual(t, u, nivel) {
+/* V14 · Contexto del territorio en la vista individual (Superficie y Sensación). Reutiliza los mismos
+   resúmenes de la comparación —aspectos(), sensaciones() y los comentarios del territorio— sin
+   reprocesar datos. Va en un bloque propio, rotulado como resultado general del sector: nunca se
+   atribuye a la calle seleccionada. «excluir»: textos ya mostrados como propios de la calle. */
+function contextoSector(t, nivel, excluir = []) {
+  const aviso = (txt) => `<p class="aviso">${esc(txt)}</p>`;
+  if (nivel === "superficie") {
+    // V15 · Observaciones de terreno del sector: fichas cuya ubicación no se asocia de forma verificable a
+    //       una calle (p. ej., interior de Plaza Lavalle), marcadas en los datos con «vista_sector». Van
+    //       aparte de las encuestas: las barras cuentan registros, no personas, y no se suman a las encuestas.
+    const obs = t.evidencias.filter((e) => e.vista_sector && !e.unidades.length && e.superficie.length);
+    return `<section class="contexto-sector" aria-label="Resultados generales del sector">
+      <h3 class="sub-ctx">Resultados generales del sector</h3>
+      ${aviso(`Respuestas de las ${t.encuestas.factores.estado.n} encuestas de ${t.nombre} sobre el recorrido en general; no se refieren a esta calle.`)}
+      ${LEYENDA_DOBLE}${aspectos(t)}
+      ${obs.length ? `<h3 class="sub sec">Observaciones de terreno en el sector</h3>
+        ${aviso(`${obs.length} registros de fichas de observación (no son respuestas de encuesta). Las barras cuentan registros, no personas.`)}
+        ${LEYENDA_DOBLE}${condicionesCalle(obs)}
+        <ul class="obs">${obs.map((e) => `<li class="${e.valencia}"><span class="obs-iconos">${e.superficie.map(icono).join("")}</span>${esc(e.texto)}</li>`).join("")}</ul>` : ""}</section>`;
+  }
+  if (nivel === "sensacion") {
+    const ya = new Set(excluir);
+    const testimonios = (t.encuestas.comentarios || []).filter((c) => c.tema === "sensacion" && !ya.has(c.texto))
+      .map((c) => ({ valencia: c.valencia, texto: c.texto }));
+    return `<section class="contexto-sector" aria-label="Experiencias generales del sector">
+      <h3 class="sub-ctx">Experiencias generales del sector</h3>
+      ${aviso(`Sensaciones y testimonios de las encuestas de ${t.nombre}; no se refieren a esta calle.`)}
+      ${LEYENDA_VALENCIA}${sensaciones(t)}
+      ${testimonios.length ? `<p class="sub-dato">Testimonios del sector</p>${grupoExperiencias(testimonios)}` : ""}</section>`;
+  }
+  return "";
+}
+
+function panelIndividual(t, u, nivel, modo = "fijo") {
   const d = CONFIG.niveles.find((n) => n.id === nivel);
-  let h = `<span class="etq etq-${nivel}">${d.num} ${d.nombre}</span><h2 class="h2-${nivel}">${esc(d.ind)}</h2><p class="calle-sel">${esc(u.nombre)}</p>`;
+  let h = `${estadoNivel(modo)}<span class="etq etq-${nivel}">${d.num} ${d.nombre}</span><h2 class="h2-${nivel}">${esc(d.ind)}</h2><p class="calle-sel">${esc(u.nombre)}</p>`;
+  // V11 · Nivel sin información específica: estado gris (sin datos de otra calle). V14: en Superficie y
+  //       Sensación se agrega, separado y rotulado, el contexto general del sector.
+  if (!nivelesConDatos(t, u)[nivel]) {
+    return h + `<div class="sin-datos-panel"><span class="muestra-nivel gris" aria-hidden="true"></span><p class="par">${esc(TEXTOS.niveles.sinDatos)}</p></div>
+      <p class="aviso">${esc(TEXTOS.niveles.gris)}</p>${contextoSector(t, nivel)}`;   // V14: contexto del sector
+  }
   const empate = u.mixta ? `Empate entre ${catSpan(u.p1)} y ${catSpan(u.p2)}` : "";
   if (nivel === "tono") {
     const titulo = u.mixta ? empate : `Predominio de ${catSpan(u.p1)}`;
@@ -1051,29 +1380,63 @@ function panelIndividual(t, u, nivel) {
         <div class="barra-prop"><i style="width:${(u.conteo[c] / u.total * 100).toFixed(1)}%"></i></div></div>`).join("") +
       `<p class="bloque"><small>El grosor de la capa verde crece con la cantidad de franjas registradas en esta calle. Cada franja es una valoración puesta sobre el módulo; no equivale a una persona.</small></p>`;
   } else if (nivel === "superficie") {
+    // V11 · Solo información vinculada explícitamente a esta calle (sección 12 de la corrección):
+    //   1) menciones de la calle en las encuestas (lugares de mayor / menor dificultad, columnas H e I);
+    //   2) condiciones del entorno de fichas de observación y comentarios que nombran la calle.
+    // V14: debajo, en un bloque aparte, los resultados generales del sector (cinco factores de la
+    // encuesta, «Sí dificultó» y «No dificultó»), rotulados como tales (contextoSector).
     const m = u.menciones;
-    // Tercer bloque: solo observaciones del equipo (fichas). Los testimonios pasan a Sensación.
-    const obs = evidenciasDe(t, [u.id]).filter((e) => !esEncuesta(e) && (e.superficie.length || e.valencia === "favorable"));
+    const regs = registrosCalle(t, u).filter((e) => e.superficie.length);
     const lineasMenc = [];
     if (m.menor) lineasMenc.push(`<p class="menc fav"><b>${m.menor}</b> ${plural(m.menor, "persona señaló", "personas señalaron")} esta calle entre los lugares <b>más fáciles</b> de transitar.</p>`);
     if (m.mayor) lineasMenc.push(`<p class="menc des"><b>${m.mayor}</b> ${plural(m.mayor, "persona la señaló", "personas la señalaron")} entre los lugares <b>más difíciles</b> de transitar.</p>`);
     h += `<h3 class="sub">Esta calle en las encuestas</h3>` +
       (lineasMenc.length ? barraDoble(m.mayor, m.menor, `${m.menor} menciones como fácil y ${m.mayor} como difícil`) + lineasMenc.join("")
-                         : `<p class="par">Nadie la nombró como lugar fácil o difícil de transitar.</p>`) +
-      `<h3 class="sub">Condiciones evaluadas en el sector</h3><p class="aviso">Respuestas sobre el recorrido en general, no solo sobre esta calle.</p>${LEYENDA_DOBLE}${aspectos(t)}` +
-      (obs.length ? `<h3 class="sub sec">Otros datos observados</h3><ul class="obs">${obs.slice(0, 3).map((e) => `<li class="${e.valencia}">${esc(e.texto)}</li>`).join("")}</ul>` : "");   // V10: sin «Ver más»
+                         : `<p class="par">Ninguna persona la nombró como lugar fácil o difícil de transitar.</p>`) +
+      `<h3 class="sub">Condiciones del entorno en esta calle</h3>` +
+      (regs.length ? `<p class="aviso">Registros de las fichas de observación y comentarios que nombran esta calle.</p>${LEYENDA_DOBLE}${condicionesCalle(regs)}
+          <h3 class="sub sec">Información complementaria</h3><ul class="obs">${variados(regs.map((e) => ({ ...e, sensacion: e.superficie }))).map((e) =>
+            `<li class="${e.valencia}"><span class="obs-iconos">${e.superficie.map(icono).join("")}</span>${esc(e.texto)}</li>`).join("")}</ul>`
+                   : `<p class="par">No se registraron condiciones del entorno vinculadas específicamente a esta calle.</p>`) +
+      contextoSector(t, "superficie");   // V14
   } else {
-    // Experiencias de esta calle: registros con sensación y testimonios de personas que la nombran
-    const regs = evidenciasDe(t, [u.id]).filter((e) => e.sensacion.length || esEncuesta(e));
-    const ter = (t.encuestas.comentarios || []);
-    h += `<h3 class="sub">Cómo se sienten en ${nombreTerritorio(t)}</h3>${sensaciones(t)}
-      <p class="aviso">Sensaciones expresadas en las encuestas del sector.</p>
-      <h3 class="sub">Experiencias y comentarios</h3>` +
-      (regs.length ? `<p class="sub-dato">En esta calle</p>${grupoExperiencias(regs.map((e) => ({ valencia: e.valencia, sensacion: e.sensacion, texto: e.texto })))}`
-                   : `<p class="par">No hay experiencias referidas específicamente a esta calle.</p>`) +
-      `<p class="sub-dato">En el sector</p>${grupoExperiencias(ter.slice().sort((a, b) => (a.valencia > b.valencia ? -1 : 1)).filter((c, i, l) => l.filter((x) => x.valencia === c.valencia).indexOf(c) < 3))}`;
+    // V11 · Sensación: solo registros vinculados explícitamente a esta calle (fichas con sensaciones y
+    // comentarios que la nombran). V14: debajo, en un bloque aparte, las sensaciones y testimonios
+    // generales del territorio (favorables, desfavorables y ambivalentes), rotulados como tales.
+    const regs = registrosCalle(t, u).filter((e) => e.sensacion.length);
+    h += `<h3 class="sub">Cómo se sienten las personas en esta calle</h3>${sensacionesCalle(regs)}
+      <p class="aviso">Sensaciones registradas en fichas y comentarios que nombran esta calle.</p>
+      <h3 class="sub">Experiencias y comentarios</h3>${grupoExperiencias(regs.map((e) => ({ valencia: e.valencia, sensacion: e.sensacion, texto: e.texto })))}
+      ${contextoSector(t, "sensacion", regs.map((e) => e.texto))}`;   // V14
   }
   return h;
+}
+/* Condiciones de una calle con el mismo formato de pictogramas del sector: por condición, cuántos
+   registros indican que dificultó y cuántos que no (favorables). Los ambivalentes se informan aparte. */
+function condicionesCalle(regs) {
+  const cats = Object.keys(DATOS.superficie_categorias).filter((c) => regs.some((e) => e.superficie.includes(c)));
+  return `<div class="aspectos">${cats.map((c) => {
+    const l = regs.filter((e) => e.superficie.includes(c));
+    const des = l.filter((e) => e.valencia === "desfavorable").length, fav = l.filter((e) => e.valencia === "favorable").length, amb = l.length - des - fav;
+    const txt = [des && `<span class="des">${des} ${plural(des, "registro indica", "registros indican")} que dificultó el tránsito.</span>`,
+                 fav && `<span class="fav">${fav} ${plural(fav, "registro indica", "registros indican")} que no lo dificultó.</span>`,
+                 amb && `<span class="amb">${amb} ${plural(amb, "registro es ambivalente", "registros son ambivalentes")}.</span>`].filter(Boolean).join("");
+    return `<div class="aspecto">${icono(c)}<div><b>${nombreSup(c)}</b>${barraDoble(des, fav, `${des} registros indican que dificultó y ${fav} que no dificultó`)}<span class="asp-txt">${txt}</span></div></div>`;
+  }).join("")}</div>`;
+}
+/* Sensaciones de una calle: valencia según el diccionario del proyecto (valencia_emociones); si la
+   palabra no figura, se usa la valencia del propio registro (mixta → ambivalente). */
+function sensacionesCalle(regs) {
+  const V = DATOS.valencia_emociones, cuenta = new Map();
+  regs.forEach((e) => e.sensacion.forEach((p) => {
+    const v = Object.keys(V).find((k) => V[k].includes(p)) || (e.valencia === "mixta" ? "ambivalente" : e.valencia);
+    const k = p + "|" + v; cuenta.set(k, (cuenta.get(k) || 0) + 1);
+  }));
+  const l = [...cuenta].map(([k, n]) => [...k.split("|"), n]).sort((a, b) => b[2] - a[2]);
+  const clase = { favorable: "fav", desfavorable: "des", ambivalente: "amb" }, tope = Math.max(1, ...l.map((x) => x[2]));
+  const nDes = l.filter((x) => x[1] === "desfavorable").reduce((a, x) => a + x[2], 0), nFav = l.filter((x) => x[1] === "favorable").reduce((a, x) => a + x[2], 0);
+  return `${barraDoble(nDes, nFav, "Proporción de sensaciones desfavorables y favorables registradas en esta calle")}
+    <p class="emo emo-conjunto">${l.map(([p, v, n]) => `<span class="palabra ${clase[v]}" title="Sensación ${v}" style="--peso:${(.85 + .45 * n / tope).toFixed(2)}">${esc(mayus(p))}</span>`).join('<span class="sep"> · </span>')}</p>`;
 }
 
 /* =========================================================================
@@ -1094,10 +1457,11 @@ async function iniciarVisualizacion() {
     console.error(err);
     return;
   }
-  construirTrama(TER.bp);
-  construirTrama(TER.ba);
   // visualizacion.html#territorios abre directamente la selección de territorios
   if (location.hash === "#territorios") S = { ...S, vista: "separadas" };
+  iniciarConstruccion();            // V11: la trama total se construye por tandas al entrar
+  construirTrama(TER.bp);
+  construirTrama(TER.ba);
   render();
   window.TRAMAS = { get estado() { return { ...S, ...E }; }, ir, atras, aSeleccion, explotar, TER, CONFIG };   // ayuda para pruebas
 }

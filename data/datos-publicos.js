@@ -6,7 +6,8 @@ window.TRAMAS_DATOS = {
   "codificacion": "codificacion modelo grupo 3.xlsx · BP: «02 Franjas detalle», «03 Resumen T01-T14» · BA: «(ARG) 02 Franjas detalle», «(ARG) 03 Resumen T01-T14»",
   "encuestas": "Grupo 3 (1).xlsx · «(CL)  Encuestas» y «(ARG)  Encuestas»",
   "fichas_bp": "Grupo 3 (1).xlsx · fichas de Chile (procesadas en V4/V5; ver trabajo/trazabilidad)",
-  "geometria_ba": "tramas argentina.pdf · reconstrucción en tools/emparejar_tandas_argentina.py"
+  "geometria_ba": "tramas argentina.pdf · reconstrucción en tools/emparejar_tandas_argentina.py",
+  "fichas_ba": "Grupo 3 (2).xlsx · «(ARG) Condiciones físicas y sen» filas 4–13 (A–M y Q–Y) y «(ARG) Recorrido de usuarios» filas 4–12 (V15; ver _revision_V15)"
  },
  "nota_geometria": "Las posiciones de franjas son una representación gráfica del módulo, no coordenadas geográficas.",
  "categorias": {
@@ -6817,7 +6818,7 @@ window.TRAMAS_DATOS = {
      }
     ]
    },
-   "fichas_observacion": false
+   "fichas_observacion": true
   }
  },
  "evidencias": [
@@ -8736,6 +8737,495 @@ window.TRAMAS_DATOS = {
    "dup": "00f703f066",
    "territorio": "ba",
    "valencia": "desfavorable"
+  },
+  {
+   "id": "AR-FD-04-a",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 4 (Q–Y)",
+   "instrumento": "Ficha de observación: dimensiones físicas y sensoriales (descriptiva)",
+   "fecha": "2026-11-21",
+   "unidades": [
+    "LAV",
+    "TAL"
+   ],
+   "alcance": "intersección",
+   "lugar": "Lavalle y Talcahuano",
+   "tipo_vinculo": "directo",
+   "criterio": "La ubicación es el cruce de dos calles del módulo (Lavalle y Talcahuano); la condición se describe en ese punto.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Veredas amplias, limpias, despejadas y con pavimento en buen estado; las personas circulan sin tener que esquivar obstáculos.",
+   "dup": "b908060b51",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-FD-04-b",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 4 (Q–Y) + (ARG) Recorrido de usuarios · fila 8 (A–N)",
+   "instrumento": "Ficha de observación: dimensiones físicas y sensoriales (descriptiva) + Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [
+    "LAV",
+    "TAL"
+   ],
+   "alcance": "intersección",
+   "lugar": "Lavalle y Talcahuano",
+   "tipo_vinculo": "directo",
+   "criterio": "Cruce de Lavalle y Talcahuano. Se une con el recorrido de la fila 8 (mismo observador y fecha; de Talcahuano a Lavalle, «sector en reparación») para no contar dos veces la misma obra.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Sectores en reparación delimitados con barreras de seguridad y señalética. Una persona que usa bastón identifica las barreras y sigue caminando: la señalización permite anticipar los obstáculos.",
+   "dup": "528638d15a",
+   "territorio": "ba",
+   "valencia": "mixta",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-07",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 7 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [
+    "TAL"
+   ],
+   "alcance": "calle",
+   "lugar": "Talcahuano",
+   "tipo_vinculo": "directo",
+   "criterio": "La ubicación nombra Talcahuano.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Calles en reparación con barreras de seguridad y carteles que delimitan las obras; las zonas intervenidas están señalizadas y permiten anticipar los obstáculos. Observación de 15 min: 7 adultos mayores (5 sin dificultad observable, 2 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 5,
+    "con_dificultad_observable": 2,
+    "no_se_puede_determinar": 0,
+    "total_observados": 7
+   },
+   "dup": "b7fe443749",
+   "territorio": "ba",
+   "valencia": "mixta",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-05",
+   "fuente": "(ARG) Recorrido de usuarios · fila 5 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [
+    "LIB"
+   ],
+   "alcance": "calle",
+   "lugar": "Calle Libertad",
+   "tipo_vinculo": "directo",
+   "criterio": "Inicio, término y punto relevante del recorrido: calle Libertad.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Calles amplias: una pareja recorre Libertad con calma, sin problemas de movilidad. Ruido de vehículos; día nublado y caluroso, ambiente calmado y agradable.",
+   "dup": "cb9302b441",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-06",
+   "fuente": "(ARG) Recorrido de usuarios · fila 6 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [
+    "TAL",
+    "VIA"
+   ],
+   "alcance": "intersección",
+   "lugar": "Cruce entre Talcahuano y viamonte",
+   "tipo_vinculo": "directo",
+   "criterio": "El punto relevante es el cruce de dos calles del módulo (Talcahuano y Viamonte).",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Calles planas: una persona en silla de ruedas, acompañada, se desplaza con normalidad y espera con cuidado para cruzar.",
+   "dup": "2a10584f00",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-04",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 4 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "La ubicación es «Plaza Lavalle», sin calle identificada: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Calles limpias, despejadas, amplias y en buen estado: entorno favorable para el desplazamiento autónomo. Observación de 15 min: 1 adulto mayor (1 sin dificultad observable, 0 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 1,
+    "con_dificultad_observable": 0,
+    "no_se_puede_determinar": 0,
+    "total_observados": 1
+   },
+   "vista_sector": true,
+   "dup": "2d314dc8a9",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-05",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 5 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "La ubicación es «Plaza Lavalle», sin calle identificada: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado",
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Veredas despejadas y árboles grandes que dan sombra: entorno cómodo para desplazarse y conversar. Observación de 15 min: 2 adultos mayores (2 sin dificultad observable, 0 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 2,
+    "con_dificultad_observable": 0,
+    "no_se_puede_determinar": 0,
+    "total_observados": 2
+   },
+   "vista_sector": true,
+   "dup": "4e17651714",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-06",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 6 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Perímetro de Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Perímetro de Plaza Lavalle» no identifica cuáles calles: no se atribuye a ninguna en particular.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Veredas amplias y en buen estado, pavimento regular sin baches importantes: se camina sin esquivar obstáculos constantemente. Observación de 15 min: 13 adultos mayores (13 sin dificultad observable, 0 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 13,
+    "con_dificultad_observable": 0,
+    "no_se_puede_determinar": 0,
+    "total_observados": 13
+   },
+   "vista_sector": true,
+   "dup": "c9c475a0b1",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-08",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 8 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Plaza Lavalle cerca de libertad",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Plaza Lavalle cerca de Libertad» describe la plaza, no la calle Libertad: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Árboles de gran tamaño dan sombra a las veredas; por el calor, las personas prefieren desplazarse por los sectores con sombra. Observación de 15 min: 18 adultos mayores (16 sin dificultad observable, 2 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 16,
+    "con_dificultad_observable": 2,
+    "no_se_puede_determinar": 0,
+    "total_observados": 18
+   },
+   "vista_sector": true,
+   "dup": "fa636776d9",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-09",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 9 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "La ubicación es «Plaza Lavalle», sin calle identificada: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Temperatura elevada: mucho calor en los sectores expuestos directamente al sol; se prefiere caminar y permanecer en la sombra. Observación de 15 min: 13 adultos mayores (9 sin dificultad observable, 2 con dificultad observable, 2 sin determinar).",
+   "observados": {
+    "sin_dificultad_observable": 9,
+    "con_dificultad_observable": 2,
+    "no_se_puede_determinar": 2,
+    "total_observados": 13
+   },
+   "vista_sector": true,
+   "dup": "847dfaf5dd",
+   "territorio": "ba",
+   "valencia": "desfavorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-10",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 10 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Interior de Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "Interior de Plaza Lavalle: información del sector, no de las calles cercanas.",
+   "naturaleza": "observación",
+   "superficie": [
+    "descanso"
+   ],
+   "sensacion": [],
+   "texto": "Bancas, sillas y distintos lugares donde sentarse: no es necesario recorrer grandes distancias para encontrar dónde descansar. Observación de 15 min: 18 adultos mayores (14 sin dificultad observable, 3 con dificultad observable, 1 sin determinar).",
+   "observados": {
+    "sin_dificultad_observable": 14,
+    "con_dificultad_observable": 3,
+    "no_se_puede_determinar": 1,
+    "total_observados": 18
+   },
+   "vista_sector": true,
+   "dup": "17c569a598",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-11",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 11 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-19",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Interior Plaza Lavalle, donde practican taichi",
+   "tipo_vinculo": "contexto",
+   "criterio": "Interior de Plaza Lavalle: información del sector. La columna F de esta fila repite el texto de la observación de la fila 10; la condición se toma de G y M.",
+   "naturaleza": "observación",
+   "superficie": [
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Caen pequeñas gotas de líquido amarillento bajo algunos árboles, posiblemente de las chicharras: genera desagrado caminar debajo, aunque den sombra. Observación de 15 min: 24 adultos mayores (18 sin dificultad observable, 4 con dificultad observable, 2 sin determinar).",
+   "observados": {
+    "sin_dificultad_observable": 18,
+    "con_dificultad_observable": 4,
+    "no_se_puede_determinar": 2,
+    "total_observados": 24
+   },
+   "vista_sector": true,
+   "dup": "7a767f371d",
+   "territorio": "ba",
+   "valencia": "desfavorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-12",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 12 (A–M) + (ARG) Recorrido de usuarios · fila 11 (A–N)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales + Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Cruces perimetrales",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Cruces perimetrales» no identifica cuáles cruces. Se une con el recorrido de la fila 11 (mismo observador y fecha; «cruce semaforizado» con distintos sistemas gráficos) para no contar dos veces.",
+   "naturaleza": "observación",
+   "superficie": [
+    "cruces"
+   ],
+   "sensacion": [],
+   "texto": "Distintos sistemas gráficos en los semáforos peatonales: algunos con temporizador y otros con luces blancas y rojas; la diferencia puede generar confusión, sobre todo en visitantes. En un recorrido, una persona observa detenidamente los vehículos antes de cruzar. Observación de 15 min: 7 adultos mayores (5 sin dificultad observable, 2 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 5,
+    "con_dificultad_observable": 2,
+    "no_se_puede_determinar": 0,
+    "total_observados": 7
+   },
+   "vista_sector": true,
+   "dup": "5c5db6e53d",
+   "territorio": "ba",
+   "valencia": "desfavorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-CF-13",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 13 (A–M)",
+   "instrumento": "Ficha de observación: condiciones físicas y sensoriales",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Cruces de Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Cruces de Plaza Lavalle» no identifica cuáles cruces: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "cruces"
+   ],
+   "sensacion": [],
+   "texto": "En los semáforos vehiculares el amarillo aparece antes del rojo y también antes del verde: genera incertidumbre sobre el momento en que los vehículos comienzan a avanzar. Observación de 15 min: 5 adultos mayores (2 sin dificultad observable, 3 con dificultad observable).",
+   "observados": {
+    "sin_dificultad_observable": 2,
+    "con_dificultad_observable": 3,
+    "no_se_puede_determinar": 0,
+    "total_observados": 5
+   },
+   "vista_sector": true,
+   "dup": "596fc297c0",
+   "territorio": "ba",
+   "valencia": "desfavorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-FD-05",
+   "fuente": "(ARG) Condiciones físicas y sen · fila 5 (Q–Y) + (ARG) Recorrido de usuarios · fila 9 (A–N)",
+   "instrumento": "Ficha de observación: dimensiones físicas y sensoriales (descriptiva) + Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Interior de Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "Interior de Plaza Lavalle: información del sector. Se une con el recorrido de la fila 9 (mismo observador y fecha; bancas bajo los árboles de la plaza) para no contar dos veces.",
+   "naturaleza": "observación",
+   "superficie": [
+    "descanso",
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Árboles de gran tamaño, áreas verdes y numerosos lugares donde sentarse; los sectores con sombra se sienten más frescos. Las personas buscan la sombra para desplazarse, descansar y conversar; en un recorrido, una persona se sienta a descansar en una banca bajo los árboles.",
+   "vista_sector": true,
+   "dup": "84f1e6815d",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-04",
+   "fuente": "(ARG) Recorrido de usuarios · fila 4 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "El punto relevante es «Plaza Lavalle», sin calle identificada: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "descanso"
+   ],
+   "sensacion": [],
+   "texto": "Una persona que camina lento se sienta a descansar a la sombra de un árbol en un día soleado. Ruido de vehículos; temprano, el clima está algo fresco.",
+   "vista_sector": true,
+   "dup": "c687088e8d",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-07",
+   "fuente": "(ARG) Recorrido de usuarios · fila 7 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Veredas de Plaza Lavalle",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Veredas de Plaza Lavalle» no identifica una calle del módulo: se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado"
+   ],
+   "sensacion": [],
+   "texto": "Veredas amplias, limpias y sin desniveles importantes: el pavimento facilita el desplazamiento autónomo. Mucho calor; la persona prefiere la sombra.",
+   "vista_sector": true,
+   "dup": "7a157fbb22",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-10",
+   "fuente": "(ARG) Recorrido de usuarios · fila 10 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Cruce peatonal",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Cruce peatonal» en un recorrido de Viamonte a Libertad: el cruce no se identifica; se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "estado",
+    "cruces"
+   ],
+   "sensacion": [],
+   "texto": "Veredas amplias y semáforos peatonales: una pareja espera tranquila la señal para cruzar y se desplaza sin dificultades importantes. Ruido de autos y motocicletas.",
+   "vista_sector": true,
+   "dup": "11357b32f3",
+   "territorio": "ba",
+   "valencia": "favorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
+  },
+  {
+   "id": "AR-RU-12",
+   "fuente": "(ARG) Recorrido de usuarios · fila 12 (A–N)",
+   "instrumento": "Ficha de observación: recorrido de un usuario",
+   "fecha": "2026-11-21",
+   "unidades": [],
+   "alcance": "sector",
+   "lugar": "Sector arbolado",
+   "tipo_vinculo": "contexto",
+   "criterio": "«Sector arbolado» en un recorrido de Libertad a Plaza Lavalle: no identifica una calle; se conserva como información del sector.",
+   "naturaleza": "observación",
+   "superficie": [
+    "otro"
+   ],
+   "sensacion": [],
+   "texto": "Caminos despejados y vegetación abundante, pero caen gotas desde los árboles: la persona modifica levemente su recorrido para evitarlas. Calor.",
+   "vista_sector": true,
+   "dup": "c0b6f99cad",
+   "territorio": "ba",
+   "valencia": "desfavorable",
+   "origen": "Grupo 3 (2).xlsx · V15"
   }
  ],
  "verificacion": {
@@ -8848,6 +9338,8 @@ window.TRAMAS_DATOS = {
   "BP retícula: 8 ejes horizontales y 10 verticales": true,
   "BA retícula: 7 ejes horizontales y 10 verticales (1 vacío)": true,
   "BP: entre Sotomayor 2 y Muñoz hay un solo eje": true,
-  "Privacidad: ningún nombre de participante o encuestador en los datos públicos": true
+  "Privacidad: ningún nombre de participante o encuestador en los datos públicos": true,
+  "V15: fichas BA incorporadas sin modificar registros existentes": true,
+  "V15: recuentos de fichas BA = celdas I–L (I+J+K = L)": true
  }
 };

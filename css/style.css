@@ -1,5 +1,6 @@
 /* =====================================================================
-   TRAMAS DEL TRÁNSITO · hoja de estilos única para index.html y visualizacion.html (V10)
+   TRAMAS DEL TRÁNSITO · hoja de estilos única para index.html y visualizacion.html (V12)
+   V12: composición, botones, recuadros y tipografía medidos en el wireframe último (1920 × 1080).
    Clase 3: una sola hoja vinculada en <head>; clases reutilizables; pseudo-clases.
    Clase 6: variables CSS centralizan color, tipografía y movimiento (sistema de diseño).
    Clase 4: position absolute, flexbox y grid para la diagramación.
@@ -47,12 +48,16 @@
   --flecha-azul: #5e95a3;          /* HTML 2 · flecha única: estado anterior */
 
   /* Tipografía (Atkinson Hyperlegible: diseñada para baja visión) */
-  --fuente: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", Helvetica, Arial, sans-serif;
-  --t-barra: clamp(1rem, 1.55vw, 1.6rem);
+  /* V12: la familia del wireframe último es Atkinson Hyperlegible (regular y negrita) */
+  --fuente: "Atkinson Hyperlegible", "Atkinson Hyperlegible Next", "Segoe UI", Helvetica, Arial, sans-serif;
+  --t-barra: clamp(1rem, min(1.63vw, 2.9vh), 2rem);
   --t-titulo: clamp(2.4rem, 4.9vw, 5.8rem);
   --t-cuerpo: clamp(1.125rem, 1.6vw, 1.75rem);
-  --t-boton: clamp(1.125rem, 1.45vw, 1.6rem);
-  --alto-barra: clamp(3.25rem, 7.8vh, 5.25rem);
+  --t-boton: clamp(1.05rem, min(1.67vw, 3vh), 2.1rem);
+  --alto-barra: clamp(3.25rem, 7.5vh, 5.25rem);
+  --boton: color-mix(in srgb, var(--dificil) 84%, transparent);   /* #7b537f sobre el fondo */
+  --recuadro: var(--barra);                                          /* recuadros lila de las láminas 7 y 17 */
+  --alto-boton: 7.6vh;
 
   /* Movimiento (los valores en ms los reescribe script.js desde CONFIG.tiempos) */
   --t-separar: 1500ms;
@@ -90,7 +95,7 @@ img { max-width: 100%; height: auto; display: block; }
 .barra {
   position: fixed; inset: 0 0 auto; height: var(--alto-barra); z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0 clamp(1rem, 3.4vw, 4.2rem);
+  padding: 0 clamp(1rem, 3.6vw, 4.6rem);
   background: var(--barra); font-size: var(--t-barra);
 }
 .barra a { color: inherit; text-decoration: none; }
@@ -98,15 +103,30 @@ img { max-width: 100%; height: auto; display: block; }
 .barra-der a { text-align: right; }
 .barra-der { display: flex; align-items: center; gap: 1.5rem; }
 
+/* V12 · Botones del wireframe último: rectángulos sin redondeo, 82 px de alto (7,6 vh), color morado
+   oscuro de la paleta con 84 % de opacidad (= #7b537f medido sobre el fondo): se leen como una franja
+   más del sistema. Al pasar el cursor, el morado oscuro pleno. Los recuadros de información conservan
+   sus esquinas redondeadas (cada componente respeta su forma en el wireframe). */
 .boton {
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
-  min-height: 3rem; padding: .6em 1.6em; border: 0; border-radius: 999px;
-  background: var(--dificil); color: var(--blanco);
+  min-height: 3rem; padding: .5em 1.6em; border: 0; border-radius: 0;
+  background: var(--boton); color: var(--blanco);
   font: 700 var(--t-boton)/1.15 var(--fuente); text-decoration: none;
-  transition: background-color 200ms var(--curva), transform 200ms var(--curva);
+  scale: 1; transition: background-color 200ms var(--curva), scale 300ms var(--curva-salida);
 }
-.boton:hover { background: #4e2750; }
-.boton:active { transform: scale(.98); }
+/* V13 · Hover: ampliación suave de 1,04 con la propiedad «scale» (independiente de «translate» y de
+   «transform», que siguen ubicando el botón y animando su entrada). Color, forma y texto no cambian.
+   Los botones unidos al borde derecho crecen hacia la izquierda desde ese borde (no se salen de la
+   pantalla); «Comparar territorios» crece desde su centro. */
+.boton:hover { scale: 1.04; }
+.boton:active { background: var(--dificil); }
+.pie .boton, #separar, #ver-datos { transform-origin: 100% 50%; }
+#comparar { transform-origin: 50% 50%; }
+/* V13 · Entrada de los botones del borde derecho: una franja que se extiende desde el borde hacia la
+   izquierda (750 ms, desaceleración suave, sin rebote ni cambio de escala, aparición leve de opacidad).
+   Se ejecuta una vez al entrar en su pantalla; el hover no la reinicia (anima otra propiedad). */
+@keyframes boton-entra { from { transform: translateX(var(--entrada, 48%)); opacity: .3; } }
+.pie .boton { animation: boton-entra 750ms cubic-bezier(.22, .61, .36, 1) both; }
 
 /* Flechas: un único componente con tres variantes */
 .flecha {
@@ -115,7 +135,7 @@ img { max-width: 100%; height: auto; display: block; }
   transition: transform 200ms var(--curva), color 200ms;
 }
 .flecha svg { width: 100%; height: 100%; overflow: visible; }
-.flecha path { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.flecha path { fill: none; stroke: currentColor; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
 .flecha:hover { transform: translateX(-4px); }
 .flecha.siguiente:hover { transform: translateX(4px); }
 .flecha.azul { color: var(--flecha-azul); }
@@ -126,86 +146,119 @@ img { max-width: 100%; height: auto; display: block; }
    4. HTML 1 · index.html (cinco láminas)
    ===================================================================== */
 .estudio main { position: fixed; inset: 0; }
+/* V12 · Medidas tomadas del wireframe último a 1920 × 1080 (px → vw/vh): títulos 97 px a 7,6 vh de la
+   barra; margen izquierdo 117 px (6,1 vw); bandas inferiores 171 px (15,8 vh) divididas al 48,5 %. */
 .lamina {
-  position: absolute; inset: 0; padding: calc(var(--alto-barra) + 4.5vh) 6.7vw calc(21.1vh + 2.5vh);
+  position: absolute; inset: 0; padding: calc(var(--alto-barra) + 7.6vh) 6.1vw calc(15.8vh + 2vh);
   opacity: 0; visibility: hidden; transition: opacity 600ms var(--curva), visibility 600ms;
 }
 .lamina.activa { opacity: 1; visibility: visible; }
 .estudio .barra, .estudio .pie { transition: opacity 600ms var(--curva); }
 .estudio[data-lamina="portada"] .barra, .estudio[data-lamina="portada"] .pie { opacity: 0; pointer-events: none; }
 
-/* Portada: tejido estático de franjas (grilla muestreada del wireframe, sin animación) */
-.portada { padding: 17vh 0 0; display: grid; place-items: center; align-content: center; text-align: center; gap: 0; }
-.tejido { position: absolute; inset: 0; display: grid; }
-.tejido i { display: block; }
-.portada h1, .portada p, .portada .boton-claro { position: relative; }
-.portada h1 {
-  font-size: clamp(2.6rem, 5vw, 6rem); font-weight: 800; letter-spacing: .01em; line-height: 1.05;
-  margin-top: -2.5vh;
+/* Portada · construcción progresiva de la trama (wireframe último, láminas 1–3).
+   Composición final de la lámina 3: siete franjas verticales y cuatro horizontales de la paleta, con
+   80 % de opacidad (medido en el wireframe), bordes nítidos, sin sombras ni desenfoque. Cada franja
+   crece desde uno de sus extremos (solo se anima transform y opacity). Los textos se centran sobre las
+   tres bandas horizontales inferiores; «Ver estudio» ocupa su banda completa (no es un botón flotante). */
+.portada { padding: 0; overflow: hidden; text-align: center; }
+.tejido { position: absolute; inset: 0; overflow: hidden; }
+.fp { position: absolute; display: block; background: var(--color); opacity: var(--op); }
+.fp.h.desde-inicio { transform-origin: 0 50%; }   .fp.h.desde-fin { transform-origin: 100% 50%; }
+.fp.v.desde-inicio { transform-origin: 50% 0; }   .fp.v.desde-fin { transform-origin: 50% 100%; }
+.portada .fp { animation: fp-crece var(--crecer, 950ms) cubic-bezier(.3, .1, .2, 1) var(--ret, 0ms) backwards; }
+.portada .fp.h { --desde: scaleX(0); }
+.portada .fp.v { --desde: scaleY(0); }
+@keyframes fp-crece { from { transform: var(--desde); opacity: 0; } 30% { opacity: var(--op); } }
+.portada h1, .portada p, .boton-portada {
+  position: absolute; left: 50%; translate: -50% -50%; margin: 0;
+  animation: fp-texto var(--p-texto, 750ms) var(--curva-salida) backwards;
 }
-.portada p { font-size: clamp(1.4rem, 2.7vw, 3.25rem); line-height: 1.33; max-width: 26ch; text-wrap: balance; margin-top: 5.6vh; }
-.boton-claro {
-  margin-top: 6.2vh; min-width: min(24vw, 28rem); min-height: clamp(3rem, 8.9vh, 6rem);
-  border: 0; border-radius: 999px; background: rgba(255, 255, 255, .7);
-  font-size: clamp(1.25rem, 2vw, 2.4rem); color: var(--tinta);
+@keyframes fp-texto { from { opacity: 0; transform: translateY(.9rem); } }
+.portada h1 {
+  top: 37.2%; width: min(94vw, 60ch); animation-delay: var(--p-titulo, 3550ms);
+  font-size: clamp(2.2rem, min(5.05vw, 9vh), 6.2rem); font-weight: 700; letter-spacing: .01em; line-height: 1.24;
+}
+.portada p {
+  top: 60.2%; width: min(90vw, 70vw); animation-delay: var(--p-subtitulo, 3850ms);
+  font-size: clamp(1.15rem, min(2.48vw, 4.4vh), 3.1rem); line-height: 1.24;
+}
+/* «Ver estudio»: la banda morada completa (74,9 %–93,7 % del alto) es el control */
+.boton-portada {
+  top: 84.3%; left: 0; translate: 0 -50%; width: 100%; height: 18.8%; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--blanco);
+  animation-delay: var(--p-boton, 3850ms);
+  font: 700 clamp(1.25rem, min(2.56vw, 4.6vh), 3.2rem)/1.24 var(--fuente);
   transition: background-color 200ms var(--curva);
 }
-.boton-claro:hover { background: rgba(255, 255, 255, .92); }
+.boton-portada:hover { background: rgba(4, 6, 6, .12); }
+.boton-portada:focus-visible { outline: 3px solid var(--blanco); outline-offset: -6px; border-radius: 0; }
+/* V12 · Aviso de movimiento reducido: en la franja libre inferior de la portada (93,8–100 %) */
+.portada .aviso-movimiento {
+  position: absolute; left: 50%; top: auto; bottom: 1vh; translate: -50% 0; width: max-content; max-width: 94vw; margin: 0;
+  animation-delay: var(--p-boton, 4150ms);
+  font-size: clamp(.82rem, min(.95vw, 1.7vh), 1.15rem); line-height: 1.3; color: var(--tinta); text-align: center;
+  padding: .35em .9em; background: rgba(241, 246, 247, .94);
+}
+.portada .aviso-movimiento a { color: var(--dificil); font-weight: 700; }
+/* Un clic o el foco de teclado completan la portada al instante (no se bloquea la navegación) */
+.portada.completa .fp, .portada.completa h1, .portada.completa p, .portada.completa .boton-portada { animation: none; }
 
+/* Títulos de lámina: 97 px, interlineado 1,26 (láminas 4–6) */
 .lamina h2 {
-  color: var(--dificil); font-size: clamp(2.2rem, min(4.9vw, 8.7vh), 5.8rem); font-weight: 800; line-height: 1.15; letter-spacing: .02em;
+  color: var(--dificil); font-size: clamp(2.2rem, min(5.05vw, 9vh), 6.2rem); font-weight: 700; line-height: 1.26; letter-spacing: .01em;
 }
-.cita {
-  display: flex; gap: clamp(1rem, 1.5vw, 1.75rem); margin-top: 9vh; max-width: 62vw;
-}
-.cita::before { content: ""; flex: 0 0 clamp(1rem, 1.9vw, 2.3rem); background: var(--medio); }
-.cita p { font-size: clamp(1.5rem, 2.75vw, 3.3rem); font-weight: 800; line-height: 1.3; letter-spacing: .01em; }
+/* Pregunta orientadora (lámina 4): franja lateral de 52 px; pregunta en negrita de 58 px */
+.cita { display: flex; gap: 1.56vw; margin-top: 7.7vh; max-width: 84vw; }
+.cita::before { content: ""; flex: 0 0 2.7vw; background: var(--medio); }
+.cita p { font-size: clamp(1.4rem, min(3vw, 5.4vh), 3.6rem); font-weight: 700; line-height: 1.26; letter-spacing: .005em; }
 
-.territorios-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; margin-top: 8vh; max-width: 74vw; }
-.territorios-lista article { display: flex; gap: 1.1rem; }
-.territorios-lista article::before { content: ""; flex: 0 0 clamp(.9rem, 1.6vw, 1.9rem); background: var(--medio); }
-.territorios-lista h3 { font-size: clamp(1.5rem, 2.3vw, 2.75rem); font-weight: 800; line-height: 1.1; margin-bottom: .55rem; }
-.territorios-lista p { font-size: clamp(1.15rem, 1.7vw, 2rem); line-height: 1.35; }
+/* Dónde se investiga (lámina 5): dos bloques; el segundo empieza en 978 px (50,9 vw);
+   franjas laterales de 34 px; nombre 52 px; texto 34 px */
+.territorios-lista, .contexto-bloques { display: grid; grid-template-columns: 44.8vw minmax(0, 1fr); margin-top: 5.4vh; max-width: none; }
+.territorios-lista article, .bloque-ctx { display: flex; gap: 1.7vw; }
+.territorios-lista article::before, .bloque-ctx::before { content: ""; flex: 0 0 1.77vw; background: var(--medio); }
+.territorios-lista h3, .bloque-ctx h3 { font-size: clamp(1.4rem, min(2.7vw, 4.8vh), 3.3rem); font-weight: 700; line-height: 1.24; margin-bottom: 1.6vh; }
+.territorios-lista p, .bloque-ctx p { font-size: clamp(1.05rem, min(1.8vw, 3.2vh), 2.2rem); line-height: 1.3; max-width: 33ch; }
 
-/* Lámina «¿Cómo y por qué…?»: dos bloques gráficos equilibrados + texto secundario */
-.contexto-bloques {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; margin-top: min(8vh, 5.5vw); max-width: 74vw;
-}
-.bloque-ctx { display: block; }
-.bloque-ctx > div { display: grid; grid-template-columns: clamp(.6rem, .9vw, 1.1rem) 1fr; column-gap: 1rem; }
-.bloque-ctx > div::before { content: ""; grid-row: 1 / span 2; background: var(--medio); }
-.bloque-ctx h3 { font-size: clamp(1.5rem, min(2.3vw, 4.1vh), 2.75rem); font-weight: 800; line-height: 1.1; margin-bottom: .45rem; }
-.bloque-ctx p { font-size: clamp(1.05rem, min(1.6vw, 2.8vh), 1.9rem); line-height: 1.35; max-width: 30ch; }
+/* «¿Cómo y por qué se investiga el tránsito?» (sin lámina en el wireframe): mismo sistema que la
+   lámina 5 —dos bloques con franjas verticales moradas— y el texto explicativo como bloque secundario
+   alineado con ellos. Contenido sin cambios. */
+.contexto-bloques p { font-size: clamp(1rem, min(1.6vw, 2.85vh), 2rem); max-width: 36ch; }
 .contexto-nota {
-  margin-top: min(6vh, 4vw); max-width: min(80ch, 74vw); padding-top: min(1.6vh, .9rem);
-  border-top: 2px solid var(--banda-lila);
-  font-size: clamp(.98rem, min(1.2vw, 2.2vh), 1.45rem); line-height: 1.45; color: var(--tinta-suave);
+  margin-top: 5vh; max-width: min(84vw, 96ch); padding-left: calc(1.77vw + 1.7vw);
+  font-size: clamp(.95rem, min(1.5vw, 2.7vh), 1.9rem); line-height: 1.4; color: var(--tinta-suave);
 }
 
+/* ¿Cómo se recopilaron…? (lámina 6): foto 708 × 375 px; cuadrados morados de 78 px con el número en
+   azul claro; filas cada 123 px; textos a 41 px del cuadrado */
 .instrumentos {
-  display: grid; grid-template-columns: minmax(0, min(37vw, 66vh)) 1fr; gap: 5.6vw; align-items: center;
-  margin-top: min(9.5vh, 5.5vw);
+  display: grid; grid-template-columns: minmax(0, min(36.9vw, 65.5vh)) 1fr; gap: 6.1vw; align-items: start;
+  margin-top: 2.3vh;
 }
-.instrumentos figure img { border-radius: 14px; width: 100%; aspect-ratio: 710 / 375; object-fit: cover; }
+.instrumentos figure { margin-left: 1.1vw; }
+.instrumentos figure img { border-radius: 14px; width: 100%; aspect-ratio: 708 / 375; object-fit: cover; }
 .instrumentos figcaption { font-size: .8em; color: var(--tinta-suave); margin-top: .4rem; }
-.instrumentos ol { display: grid; gap: min(1.9vh, 1.1vw); }
-.instrumentos li { display: grid; grid-template-columns: auto 1fr; gap: 1.2vw; align-items: center; }
+.instrumentos ol { display: grid; gap: 4vh; padding-top: .5vh; }
+.instrumentos li { display: grid; grid-template-columns: auto 1fr; gap: 2.1vw; align-items: start; }
 .instrumentos .num {
-  display: grid; place-items: center; width: clamp(2.6rem, min(4.3vw, 7.6vh), 5.1rem); aspect-ratio: 1; border-radius: 50%;
-  background: var(--dificil); color: var(--facil); font-size: clamp(1.3rem, min(2.3vw, 4.1vh), 2.8rem); font-weight: 800;
+  display: grid; place-items: center; width: clamp(2.6rem, min(4.06vw, 7.2vh), 5.4rem); aspect-ratio: 1; border-radius: 0;
+  background: var(--dificil); color: var(--facil); font-size: clamp(1.4rem, min(3vw, 5.4vh), 3.6rem); font-weight: 700; line-height: 1;
 }
-.instrumentos strong { display: block; font-weight: 400; font-size: clamp(1.15rem, min(2vw, 3.6vh), 2.4rem); line-height: 1.2; }
-.instrumentos span.desc { font-size: clamp(.95rem, min(1.45vw, 2.6vh), 1.75rem); line-height: 1.3; }
+.instrumentos strong { display: block; font-weight: 400; font-size: clamp(1.1rem, min(2vw, 3.6vh), 2.5rem); line-height: 1.24; }
+.instrumentos span.desc { display: block; font-size: clamp(.9rem, min(1.53vw, 2.7vh), 1.9rem); line-height: 1.24; }
 
-/* Bandas inferiores y flechas moradas (posiciones del wireframe) */
+/* Bandas inferiores (171 px; lila 48,5 % · celeste 51,5 %) y flechas centradas sobre su unión */
 .pie {
-  position: fixed; inset: auto 0 0; height: 21.1vh; z-index: 10;
-  background: linear-gradient(var(--banda-lila) 0 50.6%, var(--banda-celeste) 50.6% 100%);
+  position: fixed; inset: auto 0 0; height: 15.8vh; z-index: 10;
+  background: linear-gradient(var(--banda-lila) 0 48.5%, var(--banda-celeste) 48.5% 100%);
 }
-.pie .flecha { position: absolute; top: 50.6%; translate: 0 -50%; }
-.pie .anterior { left: 3.9vw; }
-.pie .siguiente { right: 3.9vw; }
-.pie .boton { position: absolute; right: 3.3vw; top: 50.6%; translate: 0 -50%; min-width: min(23vw, 40vh); min-height: min(7.2vh, 4.4vw); padding-block: .4em; font-size: clamp(1.1rem, min(1.85vw, 3.3vh), 2.2rem); }
+.pie .flecha { position: absolute; top: 48.5%; translate: 0 -50%; width: clamp(2.6rem, 4.2vw, 5rem); height: clamp(2.2rem, 3.4vw, 4.2rem); }
+.pie .anterior { left: 3.3vw; }
+.pie .siguiente { right: 3.2vw; }
+/* «Explorar tramas» (lámina 6): rectángulo translúcido unido al borde derecho, sobre ambas bandas */
+.pie .boton { position: absolute; right: 0; top: 21%; height: 7.6vh; width: 28.75vw; padding-left: 1.9vw;
+  justify-content: flex-start; font-size: clamp(1.15rem, min(2.42vw, 4.3vh), 3rem); }
 
 /* =====================================================================
    5. HTML 2 · visualizacion.html
@@ -216,8 +269,14 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* --- 5.1 Escena y territorios: un mismo objeto que se traslada, escala e inclina --- */
 .escena { position: absolute; inset: 0; }
-.territorio {
+/* V11 · Medidas compartidas por las tramas y por los controles que se superponen a ellas
+   (selección de territorios): --W/--H tamaño base de cada trama; --sep-*: posición en «separadas». */
+#viz {
   --W: min(58vw, 103vh); --H: calc(var(--W) / 1.34);
+  /* V12 · lámina 8: cada trama ≈ 820 × 610 px, centros en 510 px y 1 380 px, a 440 px del borde superior */
+  --sep-s: .74; --sep-bp-tx: -23.4vw; --sep-bp-ty: -13vh; --sep-ba-tx: 21.9vw; --sep-ba-ty: -13.4vh;
+}
+.territorio {
   --tx: 0vw; --ty: 0vh; --s: 1;
   position: absolute; left: 50%; top: 50%; width: var(--W); height: var(--H);
   margin: calc(var(--H) / -2) 0 0 calc(var(--W) / -2);
@@ -270,8 +329,32 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 .franja.v::before { inset: 0 0 50% 0; background: var(--c1); }
 .franja.v::after  { inset: 50% 0 0 0; background: var(--c2); }
 .franja { --c1: var(--c); --c2: var(--c); }
-.franja.h { transform: translateZ(var(--z)) scaleY(var(--fg)); }
-.franja.v { transform: translateZ(var(--z)) scaleX(var(--fg)); }
+/* V11 · Misma lista de funciones en todas las vistas (translate3d + scale) para que el navegador
+   interpole sin descomponer matrices. --ja / --jp / --jl: variación de la trama total (a lo largo,
+   a lo ancho, largo); valen 0 / 0 / 1 fuera de las vistas introductorias. */
+.franja { --ja: 0%; --jp: 0%; --jl: 1; }
+.franja.h { transform: translate3d(var(--ja), var(--jp), var(--z)) scale(var(--jl), var(--fg)); transform-origin: 0 50%; }
+.franja.v { transform: translate3d(var(--jp), var(--ja), var(--z)) scale(var(--fg), var(--jl)); transform-origin: 50% 0; }
+.franja.h.desde-fin { transform-origin: 100% 50%; }
+.franja.v.desde-fin { transform-origin: 50% 100%; }
+/* V11 · Trama total (láminas 7 y 8): cada franja es un registro translúcido con su propio color; la
+   huella de cada calle (.base) y la retícula gris se retiran para que se lea la acumulación. */
+/* V13 · Cada vista introductoria tiene su propia composición (lámina 7 y lámina 8); el carril y la
+   opacidad son los mismos en ambas. El paso entre ellas se anima con la transición de transform. */
+[data-vista="superpuestas"] .franja { --ja: var(--tja); --jp: var(--tjp); --jl: var(--tjl); --a: var(--ta); }
+[data-vista="separadas"] .franja { --ja: var(--sja); --jp: var(--tjp); --jl: var(--sjl); --a: var(--ta); }
+[data-vista="superpuestas"] .base, [data-vista="separadas"] .base { opacity: 0; }
+[data-vista="superpuestas"] .franja.v.sobre, [data-vista="separadas"] .franja.v.sobre { --z: .5px; }
+/* En la superposición Buenos Aires queda encima: su opacidad se modera (como en V10) para que se lean ambos */
+[data-vista="superpuestas"] #t-ba .franja { --a: calc(var(--ta) * .78); }
+/* Construcción al entrar en HTML 2: las franjas aparecen por tanda (T01 → T14). Se anima la propiedad
+   individual «scale» (compuesta con transform, sin repintar); la interfaz llega después. */
+.construyendo[data-vista="superpuestas"] .franja { animation: trama-crece var(--crecer-trama, 760ms) cubic-bezier(.3, .1, .2, 1) var(--ret-cons, 0ms) backwards; }
+.construyendo[data-vista="superpuestas"] .franja.h { --desde: 0 1; }
+.construyendo[data-vista="superpuestas"] .franja.v { --desde: 1 0; }
+@keyframes trama-crece { from { scale: var(--desde); opacity: 0; } 35% { opacity: 1; } }
+.construyendo[data-vista="superpuestas"] #leyenda {
+  animation: aparecer 700ms var(--curva) var(--retardo-interfaz, 1500ms) backwards; }
 
 /* En «ver datos» y «calle» las franjas (ocultas bajo la base) adelgazan igual que la base */
 [data-vista="datos"] .franja, [data-vista="calle"] .franja { --fg: .8; }
@@ -287,6 +370,7 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 .base {
   --c1: var(--p1); --c2: var(--p2); --fg: 1;
   position: absolute; pointer-events: none; transform: translateZ(.6px);
+  transition: opacity 900ms var(--curva);   /* V11: aparece al dejar la trama total */
 }
 .base.h { transform: translateZ(.6px) scaleY(var(--fg)); }
 .base.v { transform: translateZ(.6px) scaleX(var(--fg)); }
@@ -436,10 +520,12 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 }
 .pila.abierta .nivel { opacity: 1; }
 /* Elevaciones (fracciones de --g = 18 % del ancho de la trama), iguales en ambos territorios */
-.pila.abierta .nivel-tono { --zc: calc(var(--g) * 3.1); }
-.pila.abierta .nivel-cuerpo { --zc: calc(var(--g) * 2.3); }
-.pila.abierta .nivel-superficie { --zc: calc(var(--g) * 1.45); }
-.pila.abierta .nivel-sensacion { --zc: calc(var(--g) * .72); }
+/* V12 · Proporción de la lámina 20: el nivel más alto sube ≈ 23 % del ancho de la trama (antes 35 %);
+   se conserva el orden, el espaciado relativo y la animación de apertura. */
+.pila.abierta .nivel-tono { --zc: calc(var(--g) * 2.05); }
+.pila.abierta .nivel-cuerpo { --zc: calc(var(--g) * 1.52); }
+.pila.abierta .nivel-superficie { --zc: calc(var(--g) * .96); }
+.pila.abierta .nivel-sensacion { --zc: calc(var(--g) * .48); }
 /* Tono: rectángulo limpio, sin caras laterales; la predominancia mixta conserva sus dos colores */
 .nivel-tono.h { background: linear-gradient(90deg, var(--p1) 0 50%, var(--p2) 50% 100%); }
 .nivel-tono.v { background: linear-gradient(180deg, var(--p1) 0 50%, var(--p2) 50% 100%); }
@@ -472,23 +558,34 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
    Barrio Puerto se desplace claramente hacia la izquierda y Buenos Aires hacia la derecha al separarse.
    Buenos Aires se alinea con la retícula de Barrio Puerto (−0,5 % del ancho, +1,2 % del alto): sus
    verticales casi coinciden con las de Barrio Puerto y sus horizontales quedan intercaladas. */
-[data-vista="superpuestas"] #t-bp { --op: .85; }
-[data-vista="superpuestas"] #t-ba { --op: .55; }
-[data-vista="superpuestas"] .territorio { --tx: -5vw; --ty: -3.4vh; --s: .84; }
-[data-vista="superpuestas"] #t-ba { --tx: calc(-5vw - var(--W) * var(--s) * .005); --ty: calc(-3.4vh + var(--H) * var(--s) * .012); }
+/* V11 · Trama total más presente (lámina 7: ocupa casi todo el lado izquierdo). La transparencia ya no
+   se aplica a cada territorio sino a cada franja (--ta), para que los registros se acumulen. */
+/* V12 · lámina 7: la trama total ocupa el lado izquierdo (≈ 0–1 410 px) y sangra por abajo */
+[data-vista="superpuestas"] .territorio { --tx: -10.3vw; --ty: .8vh; --s: 1.12; }
+[data-vista="superpuestas"] #t-ba { --tx: calc(-10.3vw - var(--W) * var(--s) * .005); --ty: calc(.8vh + var(--H) * var(--s) * .012); }
 /* Los ejes estructurales grises se omiten solo en la superposición (evitan bordes grises desordenados) */
 .eje-base { transition: background-color 1200ms var(--curva); }
-[data-vista="superpuestas"] .eje-base { background-color: transparent; }
-[data-vista="separadas"] #t-bp { --tx: -23.4vw; --ty: -15.2vh; --s: .64; }
-[data-vista="separadas"] #t-ba { --tx: 20.6vw; --ty: -15.6vh; --s: .64; }
-[data-vista="comparar"] #t-bp { --tx: -22.9vw; --ty: -2vh; --s: .5; }
-[data-vista="comparar"] #t-ba { --tx: 22.5vw; --ty: -2vh; --s: .5; }
-[data-vista="capas"] #t-bp { --tx: -24.7vw; --ty: -6vh; --s: .435; }
-[data-vista="capas"] #t-ba { --tx: 22.7vw; --ty: -6vh; --s: .435; }
-[data-vista="individual"] .territorio.foco { --tx: -12.9vw; --ty: 20vh; --s: .66; }
+[data-vista="superpuestas"] .eje-base, [data-vista="separadas"] .eje-base { background-color: transparent; }
+[data-vista="separadas"] #t-bp { --tx: var(--sep-bp-tx); --ty: var(--sep-bp-ty); --s: var(--sep-s); }
+[data-vista="separadas"] #t-ba { --tx: var(--sep-ba-tx); --ty: var(--sep-ba-ty); --s: var(--sep-s); }
+/* V11 · Hover o foco sobre una trama: ampliación moderada (escala de la placa, sin tocar la geometría
+   interna ni el grosor relativo de las franjas) y atenuación de la otra trama. */
+.placa { scale: var(--zoom, 1); opacity: var(--atenua, 1); }
+.territorio .placa { transition: transform var(--t-inclinar) var(--curva), scale 420ms var(--curva-salida), opacity 420ms var(--curva); }
+[data-vista="separadas"][data-sobre="bp"] #t-bp, [data-vista="separadas"][data-sobre="ba"] #t-ba { --zoom: var(--zoom-sel, 1.055); }
+[data-vista="separadas"][data-sobre="bp"] #t-ba, [data-vista="separadas"][data-sobre="ba"] #t-bp { --atenua: .55; }
+/* V12 · Comparación (láminas 9–15): tres franjas horizontales reservadas en la pantalla —tramas
+   (hasta 72 vh), nombres (74–77,6 vh) y recuadro o tonos (desde 80,4 vh)— para que nada se tape. */
+[data-vista="comparar"] #t-bp { --tx: -22.9vw; --ty: -5vh; --s: .5; }
+[data-vista="comparar"] #t-ba { --tx: 22.5vw; --ty: -5vh; --s: .5; }
+[data-vista="capas"] #t-bp { --tx: -24.7vw; --ty: -3.2vh; --s: .435; }
+[data-vista="capas"] #t-ba { --tx: 22.7vw; --ty: -3.2vh; --s: .435; }
+/* Vista individual (lámina 17): trama ≈ 120–1 370 px, bajo el título del territorio */
+[data-vista="individual"] .territorio.foco { --tx: -11.1vw; --ty: 13.5vh; --s: .72; }
 /* Ver datos recopilados: área de exploración más amplia para seleccionar con precisión */
-[data-vista="datos"] .territorio.foco { --tx: -10.5vw; --ty: 14.5vh; --s: .8; }
-[data-vista="calle"] .territorio.foco { --tx: -17.5vw; --ty: 17vh; --s: .74; }
+/* V12 · láminas 19–24: la trama ocupa ≈ 40–1 270 px, bajo el título y sin llegar al recuadro (1 296 px) */
+[data-vista="datos"] .territorio.foco { --tx: -16.8vw; --ty: 12vh; --s: .72; }
+[data-vista="calle"] .territorio.foco { --tx: -17.4vw; --ty: 15.5vh; --s: .68; }
 /* V8: la trama ya no cambia de posición ni de escala durante el despliegue: la base queda fija.
    Su posición en la vista individual deja espacio por encima para las capas elevadas. */
 [data-vista="individual"] .territorio:not(.foco),
@@ -507,96 +604,121 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 /* --- 5.7 Capa de interfaz (HTML sobre la escena) --- */
 .ui { position: absolute; z-index: 5; transition: opacity var(--t-panel) var(--curva), visibility var(--t-panel), transform var(--t-panel) var(--curva); }
 
-.leyenda { left: 72.6vw; top: 4.5vh; display: grid; gap: 2.2vh; max-width: 24vw; }
-.leyenda li { display: flex; align-items: center; gap: 1rem; font-weight: 700; font-size: clamp(1.1rem, 1.55vw, 1.85rem); }
+/* V11 · Recuadro derecho de la trama superpuesta (lámina 7): leyenda de tonos y texto explicativo.
+   Tipografía del proyecto; título de jerarquía secundaria; el texto no compite con la trama. */
+.leyenda {
+  /* V12 · lámina 7: recuadro lila (#d8d1e0) de 475 px, x 1 413–1 887 px, desde 160 px; esquinas de 31 px */
+  right: 1.7vw; top: 7.4vh; width: 24.7vw; max-height: calc(100% - 7.4vh - var(--alto-boton) - 4.9vh - 3vh); overflow: auto;
+  padding: 5.2vh 2vw 3.4vh; border-radius: clamp(1rem, 1.6vw, 2rem); background: var(--recuadro);
+}
+.leyenda-tonos { display: grid; gap: 1.1vh; }
+.leyenda-tonos li { display: flex; align-items: center; gap: .55vw; font-weight: 700; font-size: clamp(.85rem, min(.92vw, 1.65vh), 1.25rem); }
+.leyenda .muestra { width: clamp(1.6rem, min(2.34vw, 4.2vh), 3rem); }
 .muestra { width: clamp(2.6rem, 4.1vw, 4.9rem); aspect-ratio: 1; flex: none; }
-.nota-sim {
-  font-size: clamp(.95rem, 1vw, 1.15rem); color: var(--tinta-suave); max-width: 22rem; line-height: 1.35;
-  border-left: 4px dashed var(--medio); padding-left: .8rem;
-}
-.leyenda .nota-sim { margin-top: 0; font-weight: 400; font-size: clamp(.85rem, .85vw, 1rem); display: block; border-left-width: 3px; }
-/* Anotación conceptual de la paleta: secundaria, sin competir con la leyenda */
-.leyenda .leyenda-titulo { display: block; margin-bottom: .4vh; }
-.leyenda-titulo h2 { font-size: clamp(1.25rem, 1.85vw, 2.2rem); font-weight: 800; line-height: 1.15; }
-.leyenda-titulo p { margin-top: .5vh; font-weight: 400; font-style: italic; font-size: clamp(.9rem, .98vw, 1.15rem); line-height: 1.4; color: var(--tinta-suave); max-width: 19rem; }
+.leyenda h2 { margin-top: 3.6vh; font-size: clamp(.95rem, min(1.25vw, 2.2vh), 1.6rem); font-weight: 700; line-height: 1.26; color: var(--dificil); }
+.leyenda h2 + p { margin-top: .9vh; font-size: clamp(.85rem, min(1.14vw, 2vh), 1.45rem); font-weight: 700; line-height: 1.26; color: #303134; }
 .leyenda .nota-paleta {
-  display: block; margin-top: 2.4vh; max-width: 17.5rem; font-weight: 400; font-style: italic;
-  font-size: clamp(.9rem, .92vw, 1.1rem); line-height: 1.4; color: var(--tinta-suave);
+  margin-top: 1.8vh; padding-top: 1.2vh; border-top: 1.5px solid #c3b8cd;
+  font-style: italic; font-size: clamp(.75rem, min(.82vw, 1.45vh), 1.05rem); line-height: 1.35; color: var(--tinta-suave);
 }
-#separar { right: 6.2vw; bottom: 4.4vh; min-width: 19.3vw; min-height: 9vh; }
+/* V12 · Botones unidos al borde derecho (láminas 7 y 17): x 1 414–1 920 px, y 945–1 026 px */
+#separar, #ver-datos { right: 0; bottom: 4.9vh; width: 26.4vw; height: var(--alto-boton); padding: 0 1em 0 2.2vw; justify-content: flex-start; text-align: left; }
+#ver-datos { width: 26.6vw; font-size: clamp(1.1rem, min(1.87vw, 3.35vh), 2.4rem); }
 
-.eleccion { inset: auto 0 0 0; height: 100%; pointer-events: none; }
-.eleccion .boton { position: absolute; pointer-events: auto; translate: -50% 0; }
-#ver-bp { left: 27.6vw; top: 65.8%; min-width: 19.3vw; min-height: 11.3vh; }
-#ver-ba { left: 70.1vw; top: 65.8%; min-width: 19.3vw; min-height: 11.3vh; }
-#comparar { left: 50vw; top: 83%; min-width: 24vw; min-height: 9.8vh; }
+/* V11 · Selección de territorios (láminas 8 y 16): cada trama es un botón transparente del mismo tamaño
+   que la trama; el texto «Visualizar …» aparece bajo ella con hover o foco. Solo queda «Comparar». */
+.eleccion { inset: 0; pointer-events: none; }
+.selector-ter {
+  position: absolute; padding: 0; border: 0; background: transparent; border-radius: 6px; pointer-events: auto;
+  width: calc(var(--W) * var(--sep-s)); height: calc(var(--H) * var(--sep-s));
+  left: calc(50% + var(--tx-sel) - var(--W) * var(--sep-s) / 2); top: calc(50% + var(--ty-sel) - var(--H) * var(--sep-s) / 2);
+}
+#ver-bp { --tx-sel: var(--sep-bp-tx); --ty-sel: var(--sep-bp-ty); }
+#ver-ba { --tx-sel: var(--sep-ba-tx); --ty-sel: var(--sep-ba-ty); }
+.selector-ter:focus-visible { outline-offset: 10px; }
+.selector-txt {
+  /* V12 · lámina 8: el texto queda siempre bajo la trama (atenuado); con hover, foco o toque, pleno */
+  position: absolute; left: 50%; top: calc(100% + 2.4vh); translate: -50% 0; white-space: nowrap; pointer-events: none;
+  color: var(--boton); font-weight: 700; font-size: clamp(1rem, min(1.67vw, 3vh), 2.1rem); line-height: 1.24; text-align: center;
+  opacity: .78; transition: opacity 260ms var(--curva), color 260ms var(--curva);
+}
+[data-sobre="bp"] #ver-bp .selector-txt, [data-sobre="ba"] #ver-ba .selector-txt { opacity: 1; color: var(--dificil); }
+.selector-ter { cursor: pointer; }
+/* «Comparar territorios» (lámina 8): 412 × 82 px, centrado, a 64 px del borde inferior */
+#comparar { position: absolute; pointer-events: auto; left: 50%; translate: -50% 0; bottom: 5.9vh; width: 21.5vw; height: var(--alto-boton); min-height: 0; padding: 0 1em; }
+@media (hover: none) {
+  .selector-txt { opacity: .85; }
+}
 
-.rotulo-territorio { font-size: clamp(1.1rem, 1.65vw, 2rem); text-align: center; translate: -50% 0; }
-.rotulo-territorio b { color: var(--dificil); font-weight: 400; }
-.rotulo-territorio small { display: block; font-size: .7em; color: var(--tinta-suave); }
-#rot-bp { left: 27vw; top: 72%; }
-#rot-ba { left: 74.7vw; top: 72%; }
+/* V12 · Nombres (láminas 9–15): una línea morada de 31 px, centrada bajo cada trama, en su propia
+   franja horizontal (74 vh desde el borde superior de la pantalla). Nunca se ocultan. */
+.rotulo-territorio { top: calc(74vh - var(--alto-barra)); font-size: clamp(1rem, min(1.62vw, 2.9vh), 2rem); line-height: 1.24; color: var(--boton); text-align: center; translate: -50% 0; white-space: nowrap; }
+#rot-bp { left: 27vw; }
+#rot-ba { left: 74.7vw; }
 
-.tonos { left: 27.7vw; bottom: 3.5vh; display: grid; grid-template-columns: repeat(3, 21.7vw); }
+/* Tonos (lámina 9): muestras de 81 px en x 533, 950 y 1 347 px; textos en negrita de 32 px */
+.tonos { left: 27.2vw; bottom: 4.5vh; display: grid; grid-template-columns: 21.7vw 20.7vw auto; }
 .tono-btn {
-  display: flex; align-items: center; gap: 1.2rem; padding: .4rem .6rem; border: 0; background: none; text-align: left;
-  font-weight: 700; font-size: clamp(1rem, 1.45vw, 1.75rem); line-height: 1.15; border-radius: 6px;
+  display: flex; align-items: center; gap: .95vw; padding: .3rem .4rem; border: 0; background: none; text-align: left;
+  font-weight: 700; font-size: clamp(1rem, min(1.67vw, 3vh), 2.1rem); line-height: 1.24; border-radius: 0;
   transition: opacity var(--t-franja) var(--curva), color var(--t-franja) var(--curva);
 }
-.tono-btn .muestra { transition: background-color var(--t-franja) var(--curva); }
+.tono-btn .muestra { width: clamp(2.6rem, min(4.2vw, 7.5vh), 5.2rem); transition: background-color var(--t-franja) var(--curva); }
 [data-filtro] .tono-btn:not(.en-tono) { color: #6c6d72; }
 [data-filtro] .tono-btn:not(.en-tono) .muestra { background: #e7e9ec !important; }
 .tono-btn[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
 
 /* Instrucciones: franjas de información horizontales y discretas (orientan, no protagonizan) */
 .indicacion {
-  display: flex; align-items: center; gap: .7rem;
-  background: color-mix(in srgb, var(--indicacion) 70%, var(--fondo)); color: var(--tinta-suave);
-  border-radius: 0; padding: .32rem .9rem .32rem 0; font-size: clamp(.84rem, .86vw, 1.05rem); line-height: 1.25;
-  white-space: nowrap;
+  display: block; color: var(--tinta-suave); padding: 0; font-size: clamp(.85rem, min(1.1vw, 1.95vh), 1.4rem); line-height: 1.26;
+  white-space: nowrap; text-align: center;
 }
-.indicacion::before { content: ""; align-self: stretch; width: .42rem; flex: none; background: var(--medio); }
-#indicacion-capas { left: 50%; bottom: 4.6vh; translate: -50% 0; }
-#indicacion-ind { right: 2.4vw; top: 4.2vh; }
 
-.territorio-titulo { left: 2vw; top: 2.2vh; display: flex; gap: .55rem; }
-.territorio-titulo::before { content: ""; width: clamp(.4rem, .55vw, .7rem); background: #b9a2c9; flex: none; }
-.territorio-titulo h2 { font-size: clamp(1rem, 1.15vw, 1.4rem); font-weight: 700; color: #2c2d31; line-height: 1.15; }
-.territorio-titulo p { font-size: clamp(.82rem, .85vw, 1.05rem); color: #45464c; }
+/* V12 · Título del territorio: grande en la vista individual (lámina 17: 44 / 32 px, franja de 36 px)
+   y menor al explorar los datos (láminas 19–24: 31 / 23 px), para dejar sitio a la trama. */
+.territorio-titulo { left: 3.8vw; top: 4.2vh; display: flex; gap: .7vw; transition: left 400ms var(--curva), top 400ms var(--curva), opacity var(--t-panel) var(--curva), visibility var(--t-panel); }
+.territorio-titulo::before { content: ""; width: 1.85vw; background: #b4a0c2; flex: none; transition: width 400ms var(--curva); }
+.territorio-titulo h2 { font-size: clamp(1.15rem, min(2.27vw, 4.05vh), 2.8rem); font-weight: 700; color: #2c2d31; line-height: 1.24; transition: font-size 400ms var(--curva); }
+.territorio-titulo p { font-size: clamp(.9rem, min(1.66vw, 2.95vh), 2rem); color: #2c2d31; line-height: 1.24; transition: font-size 400ms var(--curva); }
+[data-vista="datos"] .territorio-titulo, [data-vista="calle"] .territorio-titulo { left: 2.5vw; top: 6vh; gap: .55vw; }
+[data-vista="datos"] .territorio-titulo::before, [data-vista="calle"] .territorio-titulo::before { width: .95vw; }
+[data-vista="datos"] .territorio-titulo h2, [data-vista="calle"] .territorio-titulo h2 { font-size: clamp(1rem, min(1.62vw, 2.9vh), 2rem); }
+[data-vista="datos"] .territorio-titulo p, [data-vista="calle"] .territorio-titulo p { font-size: clamp(.8rem, min(1.19vw, 2.1vh), 1.5rem); }
 .territorio-titulo .nota-sim { margin-top: .5rem; font-size: clamp(.95rem, 1vw, 1.15rem); }
-#ver-datos { right: 3.4vw; bottom: 4vh; min-width: 21.4vw; min-height: 9vh; }
+
 
 /* Flecha única de la visualización (corrección académica: se elimina el sistema de dos flechas) */
 .flechas { left: 2vw; bottom: 3.2vh; display: grid; }
 .flechas .flecha { width: clamp(3rem, 4vw, 4.8rem); height: clamp(2.4rem, 3.4vw, 4rem); }
 
 /* Panel comparativo (abajo) */
+/* V12 · Recuadro comparativo (láminas 11–15): x 174–1 896 px, y 868–1 074 px. Altura FIJA (19,1 vh):
+   con más contenido (Superficie, Sensación) se desplaza por dentro y nunca crece hacia los nombres. */
 .panel-comp {
-  left: 8.9vw; right: 1.6vw; bottom: 1.6vh; min-height: 18.6vh;
-  display: grid; grid-template-columns: 1fr 2.2fr 2.2fr; background: var(--panel); border-radius: clamp(1rem, 2.4vw, 2.9rem);
-  padding: 1.4vh 1.3vw; translate: 0 0;
+  left: 9.06vw; right: 1.25vw; bottom: .6vh; height: 19.1vh; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: 1fr 2.2fr 2.2fr; background: var(--panel); border-radius: clamp(1rem, 1.6vw, 2rem);
+  padding: .9vh 1.1vw; translate: 0 0; scrollbar-width: thin;
 }
 .panel-comp { transform: translateY(30%); }
-.panel-comp > section { padding: .2rem 1.3vw; display: flex; flex-direction: column; justify-content: center; gap: .25rem; min-width: 0; }
+.panel-comp > section { padding: .2rem 1.3vw; display: flex; flex-direction: column; justify-content: safe center; gap: .25rem; min-width: 0; }
 .panel-comp > section + section { border-left: 1.5px solid #c9c9d3; }
-.etq { font-size: clamp(1rem, 1.4vw, 1.7rem); letter-spacing: .02em; text-transform: uppercase; font-weight: 400; }
+.etq { font-size: clamp(.95rem, min(1.67vw, 3vh), 2.1rem); letter-spacing: .02em; text-transform: uppercase; font-weight: 400; }
 .etq-tono { color: var(--etq-tono); } .etq-cuerpo { color: var(--etq-cuerpo); }
 .etq-superficie { color: var(--etq-superficie); } .etq-sensacion { color: var(--etq-sensacion); }
-.panel-comp h2 { font-size: clamp(1.2rem, 1.85vw, 2.2rem); font-weight: 800; line-height: 1.15; }
-.panel-comp .ter { color: #2c2d31; font-size: clamp(.95rem, 1.2vw, 1.5rem); }
-.panel-comp .ter b { color: var(--dificil); font-weight: 400; }
+.panel-comp h2 { font-size: clamp(1.1rem, min(2vw, 3.55vh), 2.5rem); font-weight: 700; line-height: 1.2; }
+.panel-comp .ter { color: var(--boton); font-size: clamp(.95rem, min(1.62vw, 2.9vh), 2rem); line-height: 1.24; }
 .panel-comp .enc { display: flex; align-items: flex-end; gap: .6rem; margin-top: .25rem; color: #3b3c41; }
-.panel-comp .enc b { font-weight: 800; }
+.panel-comp .enc b { font-weight: 700; }
 .dist { display: inline-flex; align-items: flex-end; gap: 2px; height: 1.6rem; flex: none; }
 .dist i { position: relative; display: block; width: .62rem; height: calc(.15rem + var(--h) * 1.45rem); background: #7c7d86; }
 .dist b { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font-size: .55rem; font-weight: 400; line-height: 1.2; color: #55565c; }
 .citas small { font-size: .8em; color: #55565c; }
-.panel-comp .cifra { color: var(--dificil); font-weight: 800; font-size: clamp(1.8rem, 3.1vw, 3.7rem); line-height: 1; }
-.panel-comp .desc { color: var(--dificil); font-weight: 700; font-size: clamp(.9rem, .95vw, 1.15rem); }
-.panel-comp .nota { font-size: clamp(.85rem, .85vw, 1.05rem); color: #303134; }
+.panel-comp .cifra { color: var(--dificil); font-weight: 700; font-size: clamp(1.6rem, min(2.8vw, 5vh), 3.5rem); line-height: 1.05; }
+.panel-comp .desc { color: var(--dificil); font-weight: 700; font-size: clamp(.8rem, min(1vw, 1.8vh), 1.25rem); }
+.panel-comp .nota { font-size: clamp(.75rem, min(.86vw, 1.55vh), 1.1rem); color: #303134; }
 .barra-prop { height: 1.3vh; min-height: 9px; background: #cfd0d6; width: min(100%, 17vw); }
 .barra-prop i { display: block; height: 100%; background: var(--dificil); }
-.palabras { color: var(--dificil); font-weight: 800; font-size: clamp(1.15rem, 1.6vw, 1.95rem); line-height: 1.15; }
+.palabras { color: var(--dificil); font-weight: 700; font-size: clamp(1.15rem, 1.6vw, 1.95rem); line-height: 1.15; }
 .palabras small { font-size: .6em; font-weight: 700; }
 .citas { font-size: clamp(.9rem, 1.1vw, 1.3rem); color: #303134; }
 .cond-lista { display: grid; gap: .45rem; }
@@ -607,17 +729,22 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 .pendiente small { display: block; font-weight: 400; font-size: .68em; }
 
 /* Panel individual (derecha) */
+/* V12 · Recuadro derecho de la exploración individual.
+   Datos y calle (láminas 19–24): gris #e5e5ec, x 1 296–1 860 px, y 165–1 060 px.
+   Desglose (lámina 17): lila #d8d1e0, x 1 413–1 887 px, y 164–767 px, sobre «Ver datos recopilados». */
 .panel-ind {
-  right: 1.4vw; top: 4.2vh; bottom: 3.3vh; width: 29.2vw; overflow: auto; overscroll-behavior: contain;
-  background: var(--panel); border-radius: clamp(1rem, 2.4vw, 2.9rem); padding: 3.2vh 1.6vw 3vh;
+  right: 3.1vw; top: 7.9vh; bottom: 1.9vh; width: 29.4vw; overflow: auto; overscroll-behavior: contain;
+  background: var(--panel); border-radius: clamp(1rem, 2vw, 2.4rem); padding: 3.4vh 2.2vw 3vh; scrollbar-width: thin;
 }
 .panel-ind { transform: translateX(14%); }
-.panel-ind h2 { font-size: clamp(1.3rem, 1.9vw, 2.3rem); font-weight: 800; margin: .45rem 0 .2rem; }
+.panel-ind h2 { font-size: clamp(1.15rem, min(2vw, 3.55vh), 2.5rem); font-weight: 700; line-height: 1.24; margin: .45rem 0 .2rem; color: var(--tinta); }
 .panel-ind .calle-sel { font-weight: 700; color: #4b4c52; margin-bottom: 1rem; }
 .menciones { margin: 1.2rem 0 .4rem; font-size: clamp(.9rem, .95vw, 1.12rem) !important; }
 .menciones b { display: block; }
-.panel-ind .destacado { color: var(--tinta); font-weight: 800; font-size: clamp(1.15rem, 1.65vw, 2rem); margin-bottom: 1.2rem; }
-.panel-ind p { font-size: clamp(1rem, 1.2vw, 1.45rem); }
+.panel-ind .destacado { color: var(--dificil); font-weight: 700; font-size: clamp(1.1rem, min(1.8vw, 3.2vh), 2.3rem); line-height: 1.24; margin-bottom: 1.2rem; }
+.panel-ind p { font-size: clamp(.95rem, min(1.15vw, 2.05vh), 1.45rem); }
+/* lámina 21: el texto explicativo de Tono es mayor */
+.panel-ind[data-nivel-panel="tono"] .destacado + .franja-mixta + p { font-size: clamp(1rem, min(1.45vw, 2.6vh), 1.85rem); line-height: 1.3; }
 .panel-ind .bloque { margin-top: 1.4rem; }
 .franja-mixta { display: flex; height: 2.9vh; min-height: 18px; margin-bottom: 2rem; }
 .franja-mixta i { flex: 1; }
@@ -638,7 +765,7 @@ body[data-desde-superpuestas] #eleccion { opacity: 0; visibility: hidden; transi
 .evidencia .fuente { display: block; color: #4b4c52; font-size: .88em; margin-top: .25rem; }
 .experiencia { display: grid; grid-template-columns: 2.6rem 1fr; gap: 1rem; align-items: start; margin-bottom: 2.2vh; font-size: clamp(.95rem, 1vw, 1.2rem); }
 .experiencia .fuente { display: block; color: #4b4c52; font-size: .85em; font-weight: 400; margin-top: .2rem; }
-.experiencia strong { font-weight: 800; }
+.experiencia strong { font-weight: 700; }
 .contexto { margin-top: 1.6rem; padding-top: 1rem; border-top: 2px dashed #c3c3cc; font-size: clamp(.9rem, .95vw, 1.12rem); color: #303134; }
 details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 
@@ -647,20 +774,38 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 [data-vista="superpuestas"] #leyenda, [data-vista="superpuestas"] #separar,
 [data-vista="separadas"] #eleccion,
 [data-vista="comparar"] #tonos, [data-vista="comparar"] .rotulo-territorio,
-[data-vista="capas"] .rotulo-territorio, [data-vista="capas"]:not([data-nivel-fijo]) #indicacion-capas,
-[data-vista="capas"][data-nivel-fijo] #panel-comp,
+[data-vista="capas"] .rotulo-territorio,
+[data-vista="capas"] #panel-comp,
 [data-vista="individual"] #titulo-ter, [data-vista="datos"] #titulo-ter, [data-vista="calle"] #titulo-ter,
-[data-vista="individual"] #indicacion-ind, [data-vista="datos"] #indicacion-ind, [data-vista="calle"]:not([data-nivel-fijo]) #indicacion-ind,
 [data-vista="individual"] #ver-datos,
-[data-vista="calle"][data-nivel-fijo] #panel-ind { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+[data-vista="individual"] #panel-ind, [data-vista="datos"] #panel-ind, [data-vista="calle"] #panel-ind { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
 [data-vista="separadas"] #eleccion { pointer-events: none; }
-[data-vista="capas"] .rotulo-territorio { top: 72%; }
-[data-vista="capas"][data-nivel-fijo] .rotulo-territorio { opacity: 0; }
+/* V13 · Botones de HTML 2: la transición de .ui se amplía con «scale» (hover) */
+#separar, #ver-datos, #comparar { transition: opacity var(--t-panel) var(--curva), visibility var(--t-panel), background-color 200ms var(--curva), scale 300ms var(--curva-salida); }
+[data-vista="superpuestas"] #separar, [data-vista="individual"] #ver-datos { animation: boton-entra 750ms cubic-bezier(.22, .61, .36, 1) both; }
+/* Al entrar en HTML 2, «Separar territorios» llega después de la construcción de la trama */
+.construyendo[data-vista="superpuestas"] #separar { animation: boton-entra 750ms cubic-bezier(.22, .61, .36, 1) var(--retardo-interfaz, 1500ms) both; }
+/* «Comparar territorios» (centro): sin desplazamiento; aparece solo por opacidad junto con su grupo */
+#comparar { animation: none; transform: none; }
+/* V12 · Los nombres permanecen visibles en todos los estados de la comparación (tienen su propia franja) */
+/* V12 · En la vista individual el recuadro es lila, más angosto y deja sitio a «Ver datos recopilados» */
+[data-vista="individual"] #panel-ind { right: 1.7vw; top: 7.8vh; bottom: auto; height: 55.8vh; width: 24.7vw; padding: 1.6vh 2vw 3vh;
+  background: var(--recuadro); border-radius: clamp(1rem, 1.5vw, 1.8rem); }
 
-/* --- 5.9 Movimiento reducido (preferencia del sistema) --- */
+/* --- 5.9 Movimiento reducido (preferencia del sistema) ---
+   V11 · Diagnóstico Windows: si el sistema tiene desactivados los «Efectos de animación», Chrome y Edge
+   informan prefers-reduced-motion: reduce y aquí se suprime todo desplazamiento, escala o elevación
+   (las vistas cambian directamente a su estado final). Para no perder claridad se conservan fundidos
+   breves de opacidad y color, que no son movimiento. La clase .movimiento-completo (solo con
+   ?movimiento=completo, para verificar) desactiva esta regla; .movimiento-reducido la simula. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; animation: none !important; }
+  html:not(.movimiento-completo) *, html:not(.movimiento-completo) *::before, html:not(.movimiento-completo) *::after {
+    animation: none !important; transition-property: opacity, visibility, background-color, color, border-color, stroke !important;
+    transition-duration: 220ms !important; transition-delay: 0ms !important; }
 }
+html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-reducido *::after {
+  animation: none !important; transition-property: opacity, visibility, background-color, color, border-color, stroke !important;
+  transition-duration: 220ms !important; transition-delay: 0ms !important; }
 
 /* =====================================================================
    6. Responsive (Clase 5): pantallas angostas o verticales
@@ -677,11 +822,9 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
   .pie { height: 17vh; }
   .pie .boton { min-width: 0; padding-inline: 1.4rem; font-size: 1.2rem; }
   /* HTML 2 */
-  .territorio { --W: min(86vw, 60vh); }
-  [data-vista="superpuestas"] .territorio { --tx: 0vw; --ty: -14vh; --s: 1; }
-  [data-vista="superpuestas"] #t-ba { --tx: calc(0vw - var(--W) * var(--s) * .005); --ty: calc(-14vh + var(--H) * var(--s) * .012); }
-  [data-vista="separadas"] #t-bp { --tx: 0vw; --ty: -29vh; --s: .5; }
-  [data-vista="separadas"] #t-ba { --tx: 0vw; --ty: 3vh; --s: .5; }
+  #viz { --W: min(86vw, 60vh); --sep-s: .62; --sep-bp-tx: 0vw; --sep-bp-ty: -25vh; --sep-ba-tx: 0vw; --sep-ba-ty: 2.5vh; }
+  [data-vista="superpuestas"] .territorio { --tx: 0vw; }
+  [data-vista="superpuestas"] #t-ba { --tx: calc(0vw - var(--W) * var(--s) * .005); }
   [data-vista="comparar"] #t-bp { --tx: -4vw; --ty: -27vh; --s: .5; }
   [data-vista="comparar"] #t-ba { --tx: -4vw; --ty: -2vh; --s: .5; }
   [data-vista="capas"] #t-bp { --tx: -4vw; --ty: -24vh; --s: .4; }
@@ -689,35 +832,43 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
   [data-vista="individual"] .territorio.foco, [data-vista="datos"] .territorio.foco { --tx: 0vw; --ty: 0vh; --s: .6; }
   [data-vista="calle"] .territorio.foco { --tx: 0vw; --ty: -14vh; --s: .52; }
   [data-vista="individual"] .territorio.foco { --ty: 8vh; --s: .56; }
-  .leyenda { right: auto; left: 6vw; top: auto; bottom: 14vh; translate: 0 0; grid-template-columns: repeat(3, auto); gap: .8rem; }
-  .leyenda li { font-size: .95rem; gap: .5rem; }
-  .leyenda .nota-sim, .leyenda .nota-paleta, .leyenda .leyenda-titulo { grid-column: 1 / -1; max-width: none; margin-top: .2rem; }
-  .leyenda-titulo h2 { font-size: 1.1rem; } .leyenda-titulo p { font-size: .9rem; max-width: none; }
-  #separar { left: 6vw; right: 6vw; bottom: 3vh; }
-  #ver-bp, #ver-ba { left: 50vw; translate: -50% 0; min-width: 0; min-height: 0; font-size: 1rem; padding: .6rem 1.2rem; }
-  #ver-bp br, #ver-ba br { display: none; }
-  #ver-bp { top: 34%; } #ver-ba { top: 67%; }
-  #comparar { top: auto; bottom: 3vh; left: 50vw; }
+  .leyenda { left: 4vw; right: 4vw; width: auto; top: auto; bottom: calc(3vh + 3.4rem + 1.4vh); max-height: 40vh; padding: 1rem 1.1rem; }
+  .leyenda-tonos { grid-template-columns: repeat(3, auto); gap: .6rem; }
+  .leyenda-tonos li { font-size: .9rem; gap: .45rem; }
+  .leyenda .muestra { width: 1.6rem; }
+  .leyenda h2 { margin-top: .9rem; font-size: 1rem; } .leyenda h2 + p { font-size: .88rem; }
+  .leyenda .nota-paleta { font-size: .8rem; }
+  #separar { left: calc(4vw + 3.6rem); right: 4vw; bottom: 3vh; min-width: 0; min-height: 3.4rem; }
+  [data-vista="superpuestas"] .territorio { --ty: -22vh; --s: .86; }
+  [data-vista="superpuestas"] #t-ba { --ty: calc(-22vh + var(--H) * var(--s) * .012); }
+  .selector-txt { top: calc(100% + .5rem); font-size: 1rem; }
+  .selector-txt br { display: none; }
+  #comparar { bottom: 3vh; min-width: 0; min-height: 3.4rem; }
   #rot-bp, #rot-ba { left: auto; right: 3vw; translate: 0 0; text-align: right; }
   #rot-bp { top: 14%; } #rot-ba { top: 46%; }
   [data-vista="capas"] #rot-bp { top: 8%; } [data-vista="capas"] #rot-ba { top: 40%; }
   .tonos { left: 17vw; right: 2vw; bottom: 2vh; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
   .tono-btn { flex-direction: column; text-align: center; font-size: .9rem; gap: .4rem; }
   .tono-btn .muestra { width: 2.6rem; }
-  #indicacion-capas, #indicacion-ind { max-width: none; left: 18vw; right: 3vw; translate: 0 0; font-size: 1rem; }
-  #indicacion-ind { top: auto; bottom: 12vh; }
   .indicacion { white-space: normal; }
-  /* Con un panel abierto, las tramas suben y se reducen para no quedar ocultas */
-  [data-vista="capas"][data-nivel-fijo] #t-bp { --ty: -31vh; --s: .33; }
-  [data-vista="capas"][data-nivel-fijo] #t-ba { --ty: -15vh; --s: .33; }
+  /* V11 · El recuadro comparativo está siempre abierto en «capas»: las tramas suben y se reducen */
+  [data-vista="capas"] #t-bp { --ty: -31vh; --s: .33; }
+  [data-vista="capas"] #t-ba { --ty: -15vh; --s: .33; }
+  [data-vista="capas"] #rot-bp { top: 3%; } [data-vista="capas"] #rot-ba { top: 30%; }
+  .panel-comp.con-leyenda { grid-template-columns: 1fr 1fr; }
+  .panel-comp.con-leyenda .lc-intro { grid-column: 1 / -1; }
+  .panel-comp.con-leyenda > section + section { border-top: 0; }
   .territorio-titulo { top: 1.5vh; }
   #ver-datos { right: 4vw; left: 18vw; bottom: 2.4vh; }
   .flechas { bottom: 2.4vh; }
   .panel-comp { left: 2vw; right: 2vw; bottom: 1vh; grid-template-columns: 1fr; max-height: 44vh; overflow: auto; padding: 1rem; }
   .panel-comp > section + section { border-left: 0; border-top: 1.5px solid #c9c9d3; padding-top: .6rem; }
-  [data-vista="capas"][data-nivel-fijo] .flechas { bottom: 46vh; }
-  .panel-ind { left: 2vw; right: 2vw; width: auto; top: auto; bottom: 1vh; max-height: 46vh; padding: 1.2rem 1.2rem; }
-  [data-vista="calle"][data-nivel-fijo] .flechas { bottom: 48vh; }
+  [data-vista="capas"] .flechas { bottom: 46vh; }
+  .panel-ind { left: 2vw; right: 2vw; width: auto; top: auto; bottom: 1vh; max-height: 40vh; padding: 1.1rem 1.2rem; }
+  /* V11 · Vista individual: recuadro breve arriba; datos y calle: recuadro abajo y trama más arriba */
+  [data-vista="individual"] #panel-ind { top: 9vh; bottom: auto; max-height: 30vh; }
+  [data-vista="datos"] .territorio.foco { --ty: -16vh; --s: .6; }
+  [data-vista="datos"] .flechas, [data-vista="calle"] .flechas { bottom: 42vh; }
 }
 
 /* HTML 1 · instrumentos apilados solo en pantallas angostas; la foto se limita por la altura */
@@ -754,7 +905,7 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 .aspectos.compacto .asp-txt { white-space: nowrap; font-size: 1em; }
 .emo { font-size: clamp(.85rem, .9vw, 1.1rem); line-height: 1.35; margin-top: .15rem; }
 .emo b { display: inline-block; min-width: 7.2rem; font-weight: 400; color: #3b3c41; }
-.emo .palabra { font-weight: 800; font-size: calc(1em * var(--peso)); }
+.emo .palabra { font-weight: 700; font-size: calc(1em * var(--peso)); }
 .emo.fav .palabra { color: #3e7684; }
 .emo.des .palabra { color: var(--dificil); }
 .emo .sep { color: #8a8b92; }
@@ -764,7 +915,7 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 .cita-c.fav { border-color: var(--facil); }
 .cita-c.des { border-color: var(--dificil); }
 .panel-ind .citas-contraste { gap: .55rem; margin-top: .9rem; }
-.panel-ind .sub { font-size: clamp(.95rem, 1vw, 1.2rem); font-weight: 800; margin: 1.5rem 0 .45rem; padding-top: .8rem; border-top: 1px solid #c9c9d3; }
+.panel-ind .sub { font-size: clamp(.95rem, 1vw, 1.2rem); font-weight: 700; margin: 1.5rem 0 .45rem; padding-top: .8rem; border-top: 1px solid #c9c9d3; }
 .panel-ind .calle-sel + .sub { border-top: 0; padding-top: 0; margin-top: .4rem; }
 .panel-ind .par { font-size: clamp(.92rem, .98vw, 1.18rem); }
 .registros { margin: .4rem 0 .7rem; }
@@ -784,18 +935,16 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 /* =====================================================================
    8. Paneles V8 · sistema cromático de los niveles
    ===================================================================== */
-.cat-facil { color: var(--facil-texto); font-weight: 800; }
-.cat-medio { color: var(--medio-texto); font-weight: 800; }
-.cat-dificil { color: var(--dificil-texto); font-weight: 800; }
-.panel-ind h2.h2-tono, .panel-comp h2.h2-tono { color: var(--etq-tono); }
-.panel-ind h2.h2-cuerpo, .panel-comp h2.h2-cuerpo { color: var(--etq-cuerpo); }
-.panel-ind h2.h2-superficie, .panel-comp h2.h2-superficie { color: var(--tinta); }
-.panel-ind h2.h2-sensacion, .panel-comp h2.h2-sensacion { color: var(--etq-sensacion); }
+.cat-facil { color: var(--facil-texto); font-weight: 700; }
+.cat-medio { color: var(--medio-texto); font-weight: 700; }
+.cat-dificil { color: var(--dificil-texto); font-weight: 700; }
+/* V12 · Como en el wireframe último, el título del nivel va en negro; la etiqueta lleva el color del nivel */
+.panel-ind h2[class^="h2-"], .panel-comp h2[class^="h2-"] { color: var(--tinta); }
 .panel-ind .calle-sel { color: var(--tinta); }
-.panel-comp .cifra { font-weight: 800; }
+.panel-comp .cifra { font-weight: 700; }
 .sub-dato { font-size: clamp(.86rem, .9vw, 1.08rem) !important; font-weight: 700; color: #3b3c41; margin: .5rem 0 .3rem; }
 .aviso { font-size: clamp(.8rem, .82vw, 1rem) !important; color: #4b4c52; font-style: italic; margin: .1rem 0 .35rem; }
-/* Barras de valencia: rojo (dificultó / desfavorable) y azul (no dificultó / favorable) */
+/* Barras de valencia: morado oscuro (sí dificultó / desfavorable) y azul (no dificultó / favorable) */
 .barra-doble .des, .leyenda-doble .des { background: var(--desfavorable); }
 .barra-doble .fav, .leyenda-doble .fav { background: var(--facil); }
 .leyenda-doble span { color: #3b3c41; }
@@ -818,7 +967,7 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 .obs li { font-size: clamp(.8rem, .84vw, 1rem); color: #3b3c41; line-height: 1.3; padding-left: .55rem; border-left: 3px solid #c9c9d3; }
 /* Sensación: grupos de emociones y experiencias */
 .emo-grupo { margin-top: .4rem; }
-.emo-tit { font-size: clamp(.82rem, .86vw, 1.04rem) !important; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 .1rem; }
+.emo-tit { font-size: clamp(.82rem, .86vw, 1.04rem) !important; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 .1rem; }
 .emo-grupo.fav .emo-tit, .exp-grupo.favorable .emo-tit { color: var(--favorable); }
 .emo-grupo.des .emo-tit, .exp-grupo.desfavorable .emo-tit { color: var(--desfavorable); }
 .emo-grupo.amb .emo-tit, .exp-grupo.mixta .emo-tit { color: var(--medio); }
@@ -840,7 +989,7 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 .exp { display: grid; gap: .12rem; padding: .15rem 0 .15rem .7rem; border-left: 4px solid #c9c9d3; }
 .exp.favorable { border-color: var(--facil); }
 .exp.desfavorable { border-color: var(--desfavorable); }
-.exp-sen { font-weight: 800; font-size: clamp(.86rem, .9vw, 1.08rem); }
+.exp-sen { font-weight: 700; font-size: clamp(.86rem, .9vw, 1.08rem); }
 .exp.favorable .exp-sen { color: var(--favorable); } .exp.desfavorable .exp-sen { color: var(--desfavorable); }
 .exp-txt { font-size: clamp(.86rem, .9vw, 1.08rem); line-height: 1.32; color: #26262c; }
 .exp-lista.compacta { gap: .25rem; margin-top: .45rem; }
@@ -854,3 +1003,123 @@ details summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
 [data-vista="separadas"] #eleccion { transition-delay: 1000ms; }
 /* V9 · Con la separación desde la superposición (2 s), los botones aparecen cuando las tramas llegan */
 /* (V10: los botones aparecen cuando termina la animación de separación; ver separarTerritorios) */
+
+/* =====================================================================
+   9. V11 · Recuadros de información: desglose, leyenda de niveles, niveles grises
+   ===================================================================== */
+.panel-instruccion {
+  margin-bottom: 2vh; font-size: clamp(.9rem, min(1.29vw, 2.3vh), 1.65rem) !important; line-height: 1.26; color: var(--tinta-suave);
+}
+/* Lámina 17: título y párrafo en negrita de 22 px, interlineado 1,26 */
+.panel-ind h2.h2-desglose { font-size: clamp(.9rem, min(1.14vw, 2.05vh), 1.45rem); color: #2c2d31; margin-top: 4.6vh; line-height: 1.26; }
+.panel-ind .h2-desglose + .par { margin-top: 2.6vh; font-size: clamp(.9rem, min(1.14vw, 2.05vh), 1.45rem); font-weight: 700; line-height: 1.26; color: #2c2d31; }
+.panel-ind[data-panel="leyenda"] h2 { font-size: clamp(1.05rem, min(1.45vw, 2.6vh), 1.85rem); color: #2c2d31; line-height: 1.24; }
+.panel-ind[data-panel="leyenda"] h2 + .par { margin-top: .5rem; line-height: 1.45; }
+/* Leyenda de los cuatro niveles (es el estado inicial del mismo recuadro, no un menú) */
+.muestra-nivel { display: inline-block; flex: none; width: clamp(1.7rem, min(2.9vw, 5.2vh), 3.6rem); aspect-ratio: 1; background: var(--muestra); }
+.ln-tono { --muestra: var(--dificil); } .ln-cuerpo { --muestra: var(--cuerpo); }
+.ln-superficie { --muestra: #5d5f63; } .ln-sensacion { --muestra: var(--sensacion); }
+.muestra-nivel.gris, .ln.gris .muestra-nivel { --muestra: #dcdee1; outline: 1.5px dashed #8f9298; outline-offset: -1.5px; }
+.leyenda-niveles { display: grid; gap: 1.5vh; margin: 2vh 0 1.6vh; }
+.leyenda-niveles .ln { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; }
+.ln-tit { font-size: clamp(.9rem, min(1.2vw, 2.15vh), 1.5rem) !important; font-weight: 700; line-height: 1.25; color: #2c2d31; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .35rem; }
+.ln-tit .etq { font-size: 1em; font-weight: 700; }
+.ln-txt { font-size: clamp(.8rem, min(.95vw, 1.7vh), 1.2rem) !important; line-height: 1.35; color: #3b3c41; margin-top: .15rem; }
+.ln-gris { font-size: clamp(.76rem, .78vw, .96rem) !important; color: #5c5d66; font-style: italic; margin-top: .15rem; }
+.ln.gris .etq { color: #7c7e85; }
+.nota-gris { padding-top: 1.4vh; border-top: 1.5px solid #c9c9d3; }
+.nota-gris .ln-tit { gap: .6rem; }
+.nota-gris .muestra-nivel { width: 1.2rem; }
+.nota-gris p:not(.ln-tit) { font-size: clamp(.78rem, .8vw, .98rem) !important; line-height: 1.4; color: #3b3c41; margin-top: .35rem; }
+.sin-datos-panel { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: center; margin: .6rem 0 .8rem; }
+/* Estado del nivel mostrado: vista previa (hover / foco) frente a nivel seleccionado (clic) */
+.estado-nivel { font-size: clamp(.72rem, .74vw, .9rem) !important; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; margin-bottom: .35rem; }
+.estado-nivel.previo { color: #6c6d72; }
+.estado-nivel.fijo { color: var(--dificil); }
+.estado-nivel.fijo::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .4rem; background: var(--dificil); vertical-align: .05em; }
+.panel-comp .estado-nivel { margin-bottom: 0; }
+/* Recuadro comparativo en su estado inicial: instrucción + cuatro niveles */
+/* Lámina 11: «NIVELES DE INFORMACIÓN» e instrucción a la izquierda; cuatro niveles con su muestra */
+.panel-comp.con-leyenda { grid-template-columns: 1.4fr repeat(4, 1fr); grid-template-rows: auto 1fr; align-items: start; row-gap: .6vh; }
+.panel-comp.con-leyenda > section + section { border-left: 0; }
+.panel-comp .lc-cabecera { grid-column: 1 / -1; padding: .4vh 1.3vw 0; color: #3b3c41; font-weight: 400; font-size: clamp(.9rem, min(1.55vw, 2.75vh), 2rem); }
+.panel-comp .lc-intro .nota { font-size: clamp(.78rem, min(1.05vw, 1.9vh), 1.3rem); line-height: 1.26; color: #3b3c41; }
+.panel-comp .lc-intro .instr { color: #5c5d66; font-style: italic; font-size: clamp(.7rem, min(.8vw, 1.45vh), 1rem); }
+/* Cada nivel (lámina 11): muestra + «01 TONO» en una fila; el subtítulo debajo, alineado con la muestra */
+.panel-comp .ln { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .7vw; row-gap: .5vh; align-content: start; }
+.panel-comp .ln .muestra-nivel { width: clamp(1.5rem, min(2.6vw, 4.6vh), 3.3rem); }
+.panel-comp .ln .ln-tit { font-size: clamp(.8rem, min(1.45vw, 2.6vh), 1.85rem) !important; font-weight: 400; white-space: nowrap; }
+.panel-comp .ln .ln-tit .etq { font-size: 1em; }
+.panel-comp .ln .ln-txt { grid-column: 1 / -1; font-size: clamp(.7rem, min(1.02vw, 1.8vh), 1.3rem) !important; margin: 0; }
+/* Superficie por calle: pictogramas de cada registro y conteo ambivalente */
+.asp-txt .amb { color: var(--medio); display: block; }
+.obs-iconos { display: inline-flex; gap: .15rem; margin-right: .4rem; vertical-align: -.35em; }
+.obs-iconos .icono { width: 1.35rem; height: 1.35rem; }
+.obs li.favorable { border-color: var(--facil); } .obs li.desfavorable { border-color: var(--dificil); } .obs li.mixta { border-color: var(--medio); }
+/* Niveles sin información específica en la pila: gris claro con borde discontinuo (distinto del gris
+   oscuro texturado de Superficie). Conservan su posición, su grosor y su selección. */
+.nivel.sin-datos { background: #dcdee1 !important; outline: 1.5px dashed #8f9298; outline-offset: -1.5px; }
+.nivel-superficie.sin-datos { --lado: #c3c6ca !important; }
+.nivel-sensacion.sin-datos { background: none !important; outline: 0; }
+.nivel-sensacion.sin-datos path { stroke: #a9acb2 !important; stroke-dasharray: 7 6; }
+.panel-ind .leyenda-doble { font-size: clamp(.78rem, .8vw, .98rem); }
+
+/* =====================================================================
+   10. V12 · Pantallas angostas o verticales: ajustes de los componentes del wireframe último
+   (los botones y recuadros de escritorio se dimensionan en vw; aquí ocupan el ancho disponible)
+   ===================================================================== */
+@media (max-width: 900px), (max-aspect-ratio: 4/3) {
+  :root { --alto-boton: 3.4rem; }
+  .boton { font-size: 1.05rem; }
+  /* HTML 1 */
+  .lamina { padding: calc(var(--alto-barra) + 3vh) 6vw 21vh; }
+  .territorios-lista, .contexto-bloques { grid-template-columns: 1fr; row-gap: 2.4rem; }
+  .territorios-lista p, .bloque-ctx p, .contexto-bloques p { max-width: none; }
+  .contexto-nota { padding-left: 0; }
+  .pie .boton { width: auto; min-width: 46vw; height: var(--alto-boton); padding: 0 1.2rem; font-size: 1.15rem; top: 50%; translate: 0 -50%; }
+  .portada p { width: 88vw; }
+  /* HTML 2 · botones: ancho del contenido o de la columna, alto táctil de 3,4 rem */
+  #separar { left: calc(4vw + 3.6rem); right: 0; width: auto; bottom: 3vh; padding-left: 1.2rem; }
+  #comparar { width: min(70vw, 22rem); bottom: 3vh; }
+  #ver-datos { left: auto; right: 0; width: min(64vw, 20rem); bottom: 2.4vh; font-size: 1.05rem; padding-left: 1.2rem; }
+  /* Recuadro de la trama superpuesta: entre la trama y el botón, con desplazamiento interno */
+  .leyenda { bottom: calc(3vh + var(--alto-boton) + 1.6vh); max-height: 38vh; padding: 1rem 1.1rem; border-radius: 1rem; }
+  .leyenda h2 { margin-top: .8rem; }
+  /* Comparación: recuadro inferior con alto propio y desplazamiento interno */
+  .panel-comp { height: 40vh; padding: .8rem 1rem; border-radius: 1rem; }
+  .panel-comp.con-leyenda { grid-template-columns: 1fr 1fr; grid-template-rows: auto; row-gap: .8rem; }
+  .panel-comp.con-leyenda .lc-intro { grid-column: 1 / -1; }
+  .panel-comp .ln .ln-tit { font-size: .95rem !important; white-space: normal; }
+  .panel-comp .ln .ln-txt { font-size: .82rem !important; }
+  .panel-comp .lc-cabecera { font-size: 1rem; padding: 0; }
+  .panel-comp .lc-intro .nota { font-size: .88rem; }
+  .rotulo-territorio { font-size: 1rem; }
+  /* Vista individual: recuadro breve arriba, a todo el ancho */
+  [data-vista="individual"] #panel-ind { left: 4vw; right: 4vw; width: auto; top: 9vh; height: auto; max-height: 30vh; padding: 1rem 1.1rem; }
+  .panel-ind h2.h2-desglose, .panel-ind .h2-desglose + .par { font-size: .95rem; }
+  .panel-ind .h2-desglose + .par { margin-top: .6rem; }
+  .panel-ind h2.h2-desglose { margin-top: .6rem; }
+  .territorio-titulo { left: 4vw; top: 1.5vh; }
+  .territorio-titulo h2 { font-size: 1.1rem; } .territorio-titulo p { font-size: .9rem; }
+  [data-vista="datos"] .territorio-titulo, [data-vista="calle"] .territorio-titulo { left: 4vw; top: 1.5vh; }
+  .panel-ind { border-radius: 1rem; }
+  .muestra-nivel { width: 2rem; }
+  .ln-tit { font-size: .95rem !important; } .ln-txt { font-size: .84rem !important; }
+  .panel-instruccion { font-size: .95rem !important; }
+}
+
+/* V14 · Contexto general del sector en las vistas individuales (Superficie y Sensación).
+   Bloque propio, separado de los datos de la calle: fondo claro, filete gris a la izquierda y título
+   en gris oscuro. Usa solo colores existentes (azul favorable, morado oscuro desfavorable, lila ambivalente). */
+.panel-ind .contexto-sector { margin-top: 1.6rem; padding: .8rem .9rem .5rem; background: rgba(255, 255, 255, .55); border-left: 4px solid var(--gris-franja); }
+.panel-ind .sub-ctx { font-size: clamp(.95rem, 1vw, 1.2rem); font-weight: 700; color: var(--tinta-suave); margin: 0 0 .3rem; }
+.panel-ind .contexto-sector .exp-grupo:last-child { margin-bottom: .3rem; }
+.leyenda-doble .amb { background: var(--medio); }
+.leyenda-valencia { flex-wrap: wrap; }
+/* V14 · Teléfonos: con la redacción «sí dificultó / no dificultó», el nombre de cada condición va en
+   su propia fila (sin recortes) y debajo la barra y las cantidades. Escritorio sin cambios. */
+@media (max-width: 760px) {
+  .aspectos.compacto .aspecto > div { grid-template-columns: minmax(2.5rem, 1fr) auto; row-gap: .1rem; }
+  .aspectos.compacto .aspecto > div > b { grid-column: 1 / -1; white-space: normal; }
+  .aspectos.compacto .aspecto { align-items: start; }
+}

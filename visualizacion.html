@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/script.js" defer></script>
 </head>
@@ -31,39 +31,46 @@
       <div class="territorio" id="t-ba" data-t="ba"></div>
     </div>
 
-    <!-- A · Tramas superpuestas (wireframe HTML 2, lámina 1) -->
-    <ul class="ui leyenda" id="leyenda" aria-label="Tramas superpuestas y leyenda de tonos">
-      <li class="leyenda-titulo"><h2>Tramas superpuestas</h2><p>Dos territorios, una trama construida a partir de sus experiencias de tránsito.</p></li>
-      <li><span class="muestra" style="background:var(--dificil)"></span>Tránsito difícil</li>
-      <li><span class="muestra" style="background:var(--medio)"></span>Tránsito medio</li>
-      <li><span class="muestra" style="background:var(--facil)"></span>Tránsito fácil</li>
-      <li class="nota-paleta">La paleta se aleja del semáforo para evitar lecturas absolutas. Los tonos y sus superposiciones permiten representar matices y coincidencias entre distintas experiencias del tránsito.</li>
-    </ul>
+    <!-- A · Tramas superpuestas (wireframe último, lámina 7): recuadro derecho con leyenda y texto -->
+    <aside class="ui leyenda" id="leyenda" aria-labelledby="t-superpuesta">
+      <ul class="leyenda-tonos" aria-label="Leyenda de tonos">
+        <li><span class="muestra" style="background:var(--dificil)"></span>Tránsito difícil</li>
+        <li><span class="muestra" style="background:var(--medio)"></span>Tránsito medio</li>
+        <li><span class="muestra" style="background:var(--facil)"></span>Tránsito fácil</li>
+      </ul>
+      <h2 id="t-superpuesta">Una trama construida desde dos territorios</h2>
+      <p>La superposición de las franjas de Barrio Puerto y Plaza Lavalle construye una trama que no existe como territorio físico. Esta composición abstracta reúne ambos registros y permite observar nuevas relaciones entre sus coincidencias y diferencias. Al separar las tramas, podemos reconocer cómo cada territorio contribuye a esta representación conjunta.</p>
+      <p class="nota-paleta">La paleta se aleja del semáforo para evitar lecturas absolutas. Los tonos y sus superposiciones permiten representar matices y coincidencias entre distintas experiencias del tránsito.</p>
+    </aside>
     <button class="ui boton" type="button" id="separar">Separar territorios</button>
 
-    <!-- B · Territorios separados (lámina 2) -->
+    <!-- B · Territorios separados (láminas 8 y 16). V11: la propia trama es el control de la vista
+         individual (botón transparente sobre cada trama); solo queda el botón «Comparar territorios». -->
     <div class="ui eleccion" id="eleccion">
-      <button class="boton" type="button" id="ver-bp">Visualizar <br>Barrio Puerto</button>
-      <button class="boton" type="button" id="ver-ba">Visualizar <br>Buenos Aires</button>
+      <button class="selector-ter" type="button" id="ver-bp" data-t="bp"><span class="selector-txt">Visualizar <br>Barrio Puerto</span></button>
+      <button class="selector-ter" type="button" id="ver-ba" data-t="ba"><span class="selector-txt">Visualizar <br>Buenos Aires</span></button>
+      <!-- V13: la instrucción ya no se muestra (la navegación se entiende por el hover y el botón); queda para lectores de pantalla -->
+      <p class="solo-lector" id="indicacion-sel">Explora un territorio seleccionando su trama o compara ambas experiencias</p>
       <button class="boton" type="button" id="comparar">Comparar territorios</button>
     </div>
 
     <!-- C–E · Comparación (láminas 3–9) -->
-    <p class="ui rotulo-territorio" id="rot-bp"><b>B</b>arrio <b>P</b>uerto<small>Valparaíso</small></p>
-    <p class="ui rotulo-territorio" id="rot-ba"><b>B</b>uenos <b>A</b>ires<small>Entorno de Plaza Lavalle</small></p>
+    <!-- V12: nombres en una sola línea, como en el wireframe último; el lugar queda para lectores de pantalla -->
+    <p class="ui rotulo-territorio" id="rot-bp">Barrio Puerto<span class="solo-lector">, Valparaíso</span></p>
+    <p class="ui rotulo-territorio" id="rot-ba">Buenos Aires<span class="solo-lector">, entorno de Plaza Lavalle</span></p>
     <div class="ui tonos" id="tonos" role="group" aria-label="Filtrar ambas tramas por tono">
       <button class="tono-btn" type="button" data-tono="dificil" aria-pressed="false"><span class="muestra" style="background:var(--dificil)"></span>Visualizar<br>tránsito difícil</button>
       <button class="tono-btn" type="button" data-tono="medio" aria-pressed="false"><span class="muestra" style="background:var(--medio)"></span>Visualizar<br>tránsito medio</button>
       <button class="tono-btn" type="button" data-tono="facil" aria-pressed="false"><span class="muestra" style="background:var(--facil)"></span>Visualizar<br>tránsito fácil</button>
     </div>
-    <p class="ui indicacion" id="indicacion-capas">Selecciona un nivel para desplegar sus respectivos datos</p>
-    <section class="ui panel-comp" id="panel-comp" aria-live="polite" aria-label="Datos comparativos del nivel seleccionado"></section>
+    <!-- V11 · El recuadro comparativo existe desde que aparecen los niveles: primero leyenda, luego datos -->
+    <section class="ui panel-comp" id="panel-comp" aria-live="polite" aria-label="Niveles de información de la comparación"></section>
 
-    <!-- F–H · Exploración individual (láminas 11–18) -->
+    <!-- F–H · Exploración individual (láminas 17–24). V11: un mismo recuadro derecho acompaña todo el
+         recorrido: desglose de tandas → leyenda de los cuatro niveles → datos del nivel. -->
     <div class="ui territorio-titulo" id="titulo-ter"><div><h2 id="titulo-nombre">Barrio Puerto</h2><p id="titulo-lugar">Valparaíso, Chile.</p></div></div>
-    <p class="ui indicacion" id="indicacion-ind">Pasa el cursor sobre las franjas para ver desglose de capas</p>
     <button class="ui boton" type="button" id="ver-datos">Ver datos recopilados</button>
-    <aside class="ui panel-ind" id="panel-ind" aria-live="polite" aria-label="Datos de la calle seleccionada" tabindex="-1"></aside>
+    <aside class="ui panel-ind" id="panel-ind" aria-live="polite" aria-label="Información de la trama" tabindex="-1"></aside>
 
     <!-- Flecha única: estado inmediatamente anterior (el regreso general es el título de la barra) -->
     <nav class="ui flechas" aria-label="Navegación de la visualización">
